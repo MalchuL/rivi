@@ -1,6 +1,6 @@
-import type { CharacterFrame, FaceFrame, LimbFrame } from "../frame";
-import { limbPath } from "../limb-curve";
-import { TABLE_LOCAL } from "./table";
+import type { CharacterFrame, FaceFrame, LimbFrame } from "../frame.js";
+import { limbPath } from "../limb-curve.js";
+import { TABLE_LOCAL } from "./table.js";
 
 const OUTLINE = "#383053";
 const BODY = "#8574d9";

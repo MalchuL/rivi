@@ -1,6 +1,6 @@
 /// <reference path="./bezier-js.d.ts" />
 import { Bezier } from "bezier-js";
-import type { Vec2 } from "./vec";
+import type { Vec2 } from "./vec.js";
 
 /**
  * One cubic Bezier span per joint, built by bezier-js and serialized with toSVG.

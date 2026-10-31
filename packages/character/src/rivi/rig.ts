@@ -1,7 +1,7 @@
 import { vec2 } from "gl-matrix";
-import type { BodyChannels, Side } from "../channels";
-import type { CharacterFrame } from "../frame";
-import type { Vec2 } from "../vec";
+import type { BodyChannels, Side } from "../channels.js";
+import type { CharacterFrame } from "../frame.js";
+import type { Vec2 } from "../vec.js";
 
 /**
  * Six bones per limb. Segment length is the drag limit: a target past

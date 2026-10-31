@@ -1,4 +1,4 @@
-import type { Vec2 } from "./vec";
+import type { Vec2 } from "./vec.js";
 
 /** One limb, drawn as a single curve through `points`. */
 export interface LimbFrame {

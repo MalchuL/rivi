@@ -1,5 +1,5 @@
 import { BaseboneConstraintType, Bone2D, Chain2D, V2 } from "ikts";
-import type { Vec2 } from "./vec";
+import type { Vec2 } from "./vec.js";
 
 /** Degrees of bend allowed between consecutive bones. Keeps the chain a curve. */
 const BEND_DEGREES = 55;

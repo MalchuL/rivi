@@ -1,7 +1,7 @@
-import type { CharacterFrame } from "./frame";
-import type { Vec2 } from "./vec";
+import type { CharacterFrame } from "./frame.js";
+import type { Vec2 } from "./vec.js";
 
-export type { Vec2 } from "./vec";
+export type { Vec2 } from "./vec.js";
 
 /**
  * A code-driven character.

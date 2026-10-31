@@ -1,4 +1,4 @@
-import type { BodyChannels, SampleContext } from "./channels";
+import type { BodyChannels, SampleContext } from "./channels.js";
 
 /** Body pose clip. Any state may transition to any other state. */
 export abstract class AnimationState {

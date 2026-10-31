@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "npm run dev -w rivi-demo",
     "test": "npm run test -w rivi",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build -w rivi"
   }
 }

@@ -1,6 +1,6 @@
-import type { CharacterFrame } from "../frame";
-import type { Vec2 } from "../vec";
-import { BELLY_CENTER, transformPoint } from "./rig";
+import type { CharacterFrame } from "../frame.js";
+import type { Vec2 } from "../vec.js";
+import { BELLY_CENTER, transformPoint } from "./rig.js";
 
 /**
  * Belly plate ("table") in body-local space.

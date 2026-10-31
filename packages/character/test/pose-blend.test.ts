@@ -23,6 +23,38 @@ function clip(id: string, base: number): PoseClip<Pose> {
 }
 
 describe("pose blend", () => {
+  it("preserves the current pose across repeated interruptions and keeps clips animated", () => {
+    const machine = createPoseBlend([clip("a", 0), clip("b", 10), clip("c", 20)], "a", (from, to, t) => ({
+      base: mix(from.base, to.base, t),
+      wave: mix(from.wave, to.wave, t),
+    }));
+
+    machine.set("b");
+    machine.tick(0.175);
+    expect(machine.sample(context(0)).base).toBeCloseTo(5);
+    machine.set("c");
+    expect(machine.sample(context(0)).base).toBeCloseTo(5);
+    machine.tick(0.175);
+    expect(machine.sample(context(1)).base).toBeCloseTo(12.5);
+    expect(machine.sample(context(1)).wave).toBeCloseTo(Math.sin(1));
+    machine.set("a");
+    expect(machine.sample(context(1)).base).toBeCloseTo(12.5);
+    machine.tick(0.35);
+    expect(machine.sample(context(2)).base).toBeCloseTo(0);
+  });
+
+  it("supports scalar poses including zero", () => {
+    const machine = createPoseBlend([
+      { id: "a", blendDuration: 1, sample: () => 10 },
+      { id: "b", blendDuration: 1, sample: () => 0 },
+    ], "a", mix);
+    machine.set("b");
+    machine.tick(0.5);
+    expect(machine.sample(context(0))).toBeCloseTo(5);
+    machine.tick(0.5);
+    expect(machine.sample(context(0))).toBe(0);
+  });
+
   it("switches from A to B and finishes on the destination after the blend", () => {
     const machine = createPoseBlend([clip("a", 0), clip("b", 10)], "a", (from, to, t) => ({
       base: mix(from.base, to.base, t),

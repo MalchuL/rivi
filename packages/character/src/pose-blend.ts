@@ -1,6 +1,6 @@
 import { clamp, easeInOut } from "popmotion";
 import { createMachine, interpret, state, transition } from "robot3";
-import type { SampleContext } from "./channels";
+import type { SampleContext } from "./channels.js";
 
 export interface PoseClip<T> {
   readonly id: string;
@@ -37,7 +37,7 @@ export function createPoseBlend<T>(
   const start = interpret as (value: unknown, onChange: () => void) => PoseMachine;
   const service = start(machine, () => undefined);
 
-  let fromId = initialId;
+  let sampleFrom = (ctx: SampleContext): T => initial.sample(ctx);
   let toId = initialId;
   let elapsed = 0;
   let duration = initial.blendDuration;
@@ -50,7 +50,14 @@ export function createPoseBlend<T>(
     set(id: string): void {
       if (!byId.has(id)) throw new Error(`Unknown clip "${id}"`);
       if (id === toId) return;
-      fromId = toId;
+      const previousTo = byId.get(toId)!;
+      if (blending) {
+        const previousFrom = sampleFrom;
+        const progress = easeInOut(clamp(0, 1, elapsed / duration));
+        sampleFrom = (ctx) => mixPose(previousFrom(ctx), previousTo.sample(ctx), progress);
+      } else {
+        sampleFrom = (ctx) => previousTo.sample(ctx);
+      }
       toId = id;
       service.send(id);
       if (service.machine.current !== id) {
@@ -66,14 +73,14 @@ export function createPoseBlend<T>(
       if (elapsed >= duration) {
         elapsed = duration;
         blending = false;
+        const destination = byId.get(toId)!;
+        sampleFrom = (ctx) => destination.sample(ctx);
       }
     },
     sample(ctx: SampleContext): T {
-      const to = byId.get(toId)?.sample(ctx);
-      if (!to) throw new Error(`Unknown clip "${toId}"`);
+      const to = byId.get(toId)!.sample(ctx);
       if (!blending) return to;
-      const from = byId.get(fromId)?.sample(ctx);
-      if (!from) return to;
+      const from = sampleFrom(ctx);
       const progress = duration <= 0 ? 1 : easeInOut(clamp(0, 1, elapsed / duration));
       return mixPose(from, to, progress);
     },

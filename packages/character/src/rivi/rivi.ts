@@ -1,12 +1,12 @@
 import { clamp, easeInOut, mix } from "popmotion";
 import { vec2 } from "gl-matrix";
-import type { Character } from "../character";
-import { mixBody, mixFace, type BodyChannels, type SampleContext, type Side } from "../channels";
-import { solveChain } from "../chain";
-import type { CharacterFrame, LimbFrame } from "../frame";
-import { createPoseBlend } from "../pose-blend";
-import type { Vec2 } from "../vec";
-import { RIVI_EMOTION_LIST } from "./emotions";
+import type { Character } from "../character.js";
+import { mixBody, mixFace, type BodyChannels, type SampleContext, type Side } from "../channels.js";
+import { solveChain } from "../chain.js";
+import type { CharacterFrame, LimbFrame } from "../frame.js";
+import { createPoseBlend } from "../pose-blend.js";
+import type { Vec2 } from "../vec.js";
+import { RIVI_EMOTION_LIST } from "./emotions.js";
 import {
   ARM_SEGMENT,
   COMFORTABLE_REACH,
@@ -20,10 +20,10 @@ import {
   transformChain,
   transformPoint,
   offsetToward,
-} from "./rig";
-import { DEFAULT_CENSOR_ATTACH } from "./table";
-import { blinkAmount, layoutSpeech, overlayViseme } from "./speech";
-import { RIVI_STATE_LIST } from "./states";
+} from "./rig.js";
+import { DEFAULT_CENSOR_ATTACH } from "./table.js";
+import { blinkAmount, layoutSpeech, overlayViseme } from "./speech.js";
+import { RIVI_STATE_LIST } from "./states.js";
 
 /** Goals inside this distance keep the authored hook. Past it, the chain unfolds into IK. */
 const FOLD_GAP = 22;

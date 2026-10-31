@@ -1,5 +1,5 @@
-import { Emotion } from "../emotion";
-import type { FaceChannels, SampleContext } from "../channels";
+import { Emotion } from "../emotion.js";
+import type { FaceChannels, SampleContext } from "../channels.js";
 
 function face(patch: Partial<FaceChannels>): FaceChannels {
   return {

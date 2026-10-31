@@ -1,10 +1,10 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import type { Character } from "../character";
-import type { CharacterFrame } from "../frame";
-import type { Vec2 } from "../vec";
-import { Arm, BellyPlate, BodyShape, Face, Leg, SpeechBubble, bodyTransform } from "./parts";
-import { CENSOR_GRID, tableLocalTransform } from "./table";
-import { RIVI_VIEWBOX, riviViewBoxAttr } from "./view-box";
+import type { Character } from "../character.js";
+import type { CharacterFrame } from "../frame.js";
+import type { Vec2 } from "../vec.js";
+import { Arm, BellyPlate, BodyShape, Face, Leg, SpeechBubble, bodyTransform } from "./parts.js";
+import { CENSOR_GRID, tableLocalTransform } from "./table.js";
+import { RIVI_VIEWBOX, riviViewBoxAttr } from "./view-box.js";
 
 export function RiviView({
   character,
@@ -37,7 +37,7 @@ export function RiviView({
   const plateTransform = tableLocalTransform(frame.body, frame.table.offset, frame.table.rotation);
 
   return (
-    <div className={className}>
+    <div className={className} style={{ position: "relative" }}>
       <svg
         viewBox={riviViewBoxAttr()}
         role="img"

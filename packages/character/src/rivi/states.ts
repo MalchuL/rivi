@@ -1,12 +1,12 @@
-import { AnimationState } from "../animation-state";
-import type { BodyChannels, SampleContext } from "../channels";
+import { AnimationState } from "../animation-state.js";
+import type { BodyChannels, SampleContext } from "../channels.js";
 import {
   REST_BODY,
   armRest,
   chainRoot,
   offsetToward,
   withRest,
-} from "./rig";
+} from "./rig.js";
 
 const POINT_REACH = 32;
 

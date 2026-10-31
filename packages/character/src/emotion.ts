@@ -1,4 +1,4 @@
-import type { FaceChannels, SampleContext } from "./channels";
+import type { FaceChannels, SampleContext } from "./channels.js";
 
 /** Face clip. Any emotion may transition to any other emotion. */
 export abstract class Emotion {
