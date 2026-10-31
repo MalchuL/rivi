@@ -60,6 +60,55 @@ input {
   touch-action: none;
 }
 
+.swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.swatch[aria-pressed="true"] {
+  outline: 2px solid #f3f1f8;
+  outline-offset: 2px;
+}
+
+.slider {
+  width: 100%;
+}
+
+.table-rotation {
+  margin-top: 10px;
+}
+
+.color-pick,
+.file-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #4a4568;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.file-pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+input[type="color"] {
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
 .panel {
   max-height: 100vh;
   overflow: auto;

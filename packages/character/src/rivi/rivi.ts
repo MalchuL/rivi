@@ -21,6 +21,7 @@ import {
   transformPoint,
   offsetToward,
 } from "./rig";
+import { DEFAULT_CENSOR_ATTACH } from "./table";
 import { blinkAmount, layoutSpeech, overlayViseme } from "./speech";
 import { RIVI_STATE_LIST } from "./states";
 
@@ -140,6 +141,10 @@ export class Rivi implements Character {
   private time = 0;
   private speech: string | null = null;
   private readonly speechEase = settledEase(0.32);
+  private tableOffset: Vec2 = { x: 0, y: 0 };
+  private tableRotation = 0;
+  private censorVisible = false;
+  private censorAttach: Vec2 = { x: DEFAULT_CENSOR_ATTACH.x, y: DEFAULT_CENSOR_ATTACH.y };
 
   getState(): string {
     return this.bodyMachine.getId();
@@ -194,6 +199,26 @@ export class Rivi implements Character {
     this.emit();
   }
 
+  setTableOffset(offset: Vec2): void {
+    this.tableOffset = { x: offset.x, y: offset.y };
+    this.emit();
+  }
+
+  setTableRotation(radians: number): void {
+    this.tableRotation = radians;
+    this.emit();
+  }
+
+  setCensorVisible(visible: boolean): void {
+    this.censorVisible = visible;
+    this.emit();
+  }
+
+  setCensorAttach(point: Vec2): void {
+    this.censorAttach = { x: point.x, y: point.y };
+    this.emit();
+  }
+
   tick(dtSeconds: number): void {
     const dt = Math.max(0, dtSeconds);
     this.time += dt;
@@ -239,6 +264,14 @@ export class Rivi implements Character {
       rightArm,
       leftLeg,
       rightLeg,
+      table: {
+        offset: { x: this.tableOffset.x, y: this.tableOffset.y },
+        rotation: this.tableRotation,
+      },
+      censor: {
+        visible: this.censorVisible,
+        attach: { x: this.censorAttach.x, y: this.censorAttach.y },
+      },
       face: {
         ...faceChannels,
         eyeOpen: faceChannels.eyeOpen * (1 - blink),

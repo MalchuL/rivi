@@ -44,6 +44,9 @@ export const LEFT_LEG_REST: readonly Vec2[] = [
   { x: 54, y: 120 },
 ];
 
+/** Center of the belly rect (`x=-50 y=58`, 100 by 52) in body space. */
+export const BELLY_CENTER: Vec2 = { x: 0, y: 84 };
+
 export const RIGHT_ARM_REST: readonly Vec2[] = LEFT_ARM_REST.map((point) => ({ x: -point.x, y: point.y }));
 export const RIGHT_LEG_REST: readonly Vec2[] = LEFT_LEG_REST.map((point) => ({ x: -point.x, y: point.y }));
 

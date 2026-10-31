@@ -1,10 +1,11 @@
-import { useEffect, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import {
   RIVI_EMOTIONS,
   RIVI_STATES,
   RIVI_VIEWBOX,
   Rivi,
   RiviView,
+  tableRestCenter,
   type RiviEmotionId,
   type RiviStateId,
   type Side,
@@ -38,6 +39,14 @@ const EMPTY_TARGETS: Targets = {
   rightKnee: null,
 };
 
+const BACKGROUND_PRESETS = [
+  { id: "black", label: "Black", value: "#000000" },
+  { id: "white", label: "White", value: "#ffffff" },
+  { id: "blue", label: "Blue", value: "#2f6fed" },
+  { id: "green", label: "Green", value: "#2f9e6b" },
+  { id: "red", label: "Red", value: "#d64550" },
+] as const;
+
 export function App() {
   const [rivi] = useState(() => new Rivi());
   const [frame, setFrame] = useState(() => rivi.getFrame());
@@ -47,7 +56,23 @@ export function App() {
   const [hand, setHand] = useState<Side>("right");
   const [directions, setDirections] = useState<Record<Side, Vec2 | null>>({ left: null, right: null });
   const [targets, setTargets] = useState<Targets>(EMPTY_TARGETS);
+  const [tableOffset, setTableOffset] = useState<Vec2>({ x: 0, y: 0 });
+  const [tableDegrees, setTableDegrees] = useState(0);
+  const [censorVisible, setCensorVisible] = useState(false);
+  const [censorAttach, setCensorAttach] = useState<Vec2>({ x: 0, y: 84 });
+  const [stageColor, setStageColor] = useState("#000000");
+  const [stageImage, setStageImage] = useState<string | null>(null);
   const [ik, setIk] = useState(true);
+  const imageUrl = useRef<string | null>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
+  const tableGrab = useRef<Vec2 | null>(null);
+  const censorGrab = useRef<Vec2 | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (imageUrl.current) URL.revokeObjectURL(imageUrl.current);
+    };
+  }, []);
 
   useEffect(() => rivi.subscribe(() => setFrame(rivi.getFrame())), [rivi]);
 
@@ -99,6 +124,74 @@ export function App() {
     rivi.setKneeTarget("right", null);
   }
 
+  function dragTable(pointer: Vec2, starting: boolean) {
+    const live = rivi.getFrame();
+    const rest = tableRestCenter(live.body);
+    if (starting) {
+      tableGrab.current = {
+        x: pointer.x - rest.x - live.table.offset.x,
+        y: pointer.y - rest.y - live.table.offset.y,
+      };
+    }
+    const grab = tableGrab.current;
+    if (!grab) return;
+    const next = { x: pointer.x - grab.x - rest.x, y: pointer.y - grab.y - rest.y };
+    setTableOffset(next);
+    rivi.setTableOffset(next);
+  }
+
+  function rotateTable(degrees: number) {
+    const radians = Math.round(((degrees * Math.PI) / 180) * 1000) / 1000;
+    setTableDegrees(degrees);
+    rivi.setTableRotation(radians);
+  }
+
+  function resetTable() {
+    setTableOffset({ x: 0, y: 0 });
+    setTableDegrees(0);
+    rivi.setTableOffset({ x: 0, y: 0 });
+    rivi.setTableRotation(0);
+  }
+
+  function showCensor(visible: boolean) {
+    setCensorVisible(visible);
+    rivi.setCensorVisible(visible);
+  }
+
+  function dragCensor(pointer: Vec2, starting: boolean) {
+    if (starting) {
+      const attach = rivi.getFrame().censor.attach;
+      censorGrab.current = { x: pointer.x - attach.x, y: pointer.y - attach.y };
+    }
+    const grab = censorGrab.current;
+    if (!grab) return;
+    const next = { x: pointer.x - grab.x, y: pointer.y - grab.y };
+    setCensorAttach(next);
+    rivi.setCensorAttach(next);
+  }
+
+  function replaceImage(next: string | null) {
+    if (imageUrl.current) URL.revokeObjectURL(imageUrl.current);
+    imageUrl.current = next;
+    setStageImage(next);
+  }
+
+  function chooseColor(value: string) {
+    setStageColor(value.toLowerCase());
+    replaceImage(null);
+    if (imageInput.current) imageInput.current.value = "";
+  }
+
+  function chooseImage(file: File | undefined) {
+    if (!file) return;
+    replaceImage(URL.createObjectURL(file));
+  }
+
+  function clearImage() {
+    replaceImage(null);
+    if (imageInput.current) imageInput.current.value = "";
+  }
+
   const handlePoint: Record<TargetKey, Vec2> = {
     leftHand: targets.leftHand ?? frame.leftArm.end,
     rightHand: targets.rightHand ?? frame.rightArm.end,
@@ -112,13 +205,26 @@ export function App() {
     leftKnee: targets.leftKnee ?? midpoint(frame.leftLeg.points),
     rightKnee: targets.rightKnee ?? midpoint(frame.rightLeg.points),
   };
+  const plateRest = tableRestCenter(frame.body);
+  const plateCenter = {
+    x: plateRest.x + frame.table.offset.x,
+    y: plateRest.y + frame.table.offset.y,
+  };
+
+  const stageStyle: CSSProperties = {
+    backgroundColor: stageColor,
+    backgroundImage: stageImage ? `url("${stageImage}")` : "none",
+    backgroundSize: "cover",
+    backgroundPosition: "center",
+    backgroundRepeat: "no-repeat",
+  };
 
   return (
     <main className="page">
       <section className="stage-wrap" aria-label="Character stage">
-        <div className="stage">
+        <div className="stage" style={stageStyle}>
           <RiviView character={rivi} className="character" />
-          <svg className="overlay" viewBox={VIEW_BOX} aria-hidden={ik ? undefined : true}>
+          <svg className="overlay" viewBox={VIEW_BOX}>
             <DirectionArrow root={frame.leftArm.root} direction={directions.left} />
             <DirectionArrow root={frame.rightArm.root} direction={directions.right} />
             {ik ? (
@@ -131,6 +237,10 @@ export function App() {
                 <IkHandle variant="joint" label="Right elbow" point={polePoint.rightElbow} onDrag={(point) => placePole("rightElbow", point)} />
                 <IkHandle variant="joint" label="Left knee" point={polePoint.leftKnee} onDrag={(point) => placePole("leftKnee", point)} />
                 <IkHandle variant="joint" label="Right knee" point={polePoint.rightKnee} onDrag={(point) => placePole("rightKnee", point)} />
+                <IkHandle variant="plate" label="Move table" point={plateCenter} onDrag={dragTable} />
+                {censorVisible ? (
+                  <IkHandle variant="censor" label="Censor attach point" point={censorAttach} onDrag={dragCensor} />
+                ) : null}
               </g>
             ) : null}
           </svg>
@@ -212,7 +322,10 @@ export function App() {
 
         <section>
           <h2>Inverse kinematics</h2>
-          <p className="hint">Teal handles move a hand or foot. Gold handles aim the elbow or knee.</p>
+          <p className="hint">
+            Teal handles move a hand or foot. Gold handles aim the elbow or knee. Lavender moves the plate, and
+            pink moves the censor while it is shown.
+          </p>
           <div className="row">
             <label className="check">
               <input type="checkbox" checked={ik} onChange={(event) => setIk(event.target.checked)} />
@@ -225,8 +338,96 @@ export function App() {
         </section>
 
         <section>
+          <h2>Table</h2>
+          <p className="hint">Drag the lavender handle. It hides with Draggable targets. Rotation is degrees from the current orientation.</p>
+          <label className="grow table-rotation" htmlFor="table-rotation">
+            Rotation ({tableDegrees}°)
+            <input
+              id="table-rotation"
+              className="slider"
+              type="range"
+              min={-180}
+              max={180}
+              step={1}
+              value={tableDegrees}
+              onChange={(event) => rotateTable(Number(event.target.value))}
+            />
+          </label>
+          <div className="choices">
+            <button type="button" onClick={resetTable}>
+              Reset
+            </button>
+          </div>
+        </section>
+
+        <section>
+          <h2>Censor</h2>
+          <p className="hint">The pink handle moves the attach point and hides with Draggable targets.</p>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={censorVisible}
+              onChange={(event) => showCensor(event.target.checked)}
+            />
+            Show censor
+          </label>
+        </section>
+
+        <section>
+          <h2>Background</h2>
+          <p className="hint">An image covers the stage. Clear it to return to the solid color.</p>
+          <div className="choices">
+            {BACKGROUND_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className="swatch"
+                style={{ background: preset.value }}
+                aria-label={`${preset.label} background`}
+                title={preset.label}
+                aria-pressed={!stageImage && stageColor === preset.value}
+                onClick={() => chooseColor(preset.value)}
+              />
+            ))}
+            <label className="color-pick">
+              Other
+              <input
+                type="color"
+                value={stageColor}
+                aria-label="Custom background color"
+                onChange={(event) => chooseColor(event.target.value)}
+              />
+            </label>
+            <label className="file-pick">
+              Image
+              <input
+                ref={imageInput}
+                type="file"
+                accept="image/*"
+                onChange={(event) => chooseImage(event.target.files?.[0])}
+              />
+            </label>
+            <button type="button" onClick={clearImage}>
+              Clear image
+            </button>
+          </div>
+        </section>
+
+        <section>
           <h2>Calls</h2>
-          <pre className="readout">{readout(stateId, emotionId, speech, directions, targets)}</pre>
+          <pre className="readout">
+            {readout(
+              stateId,
+              emotionId,
+              speech,
+              directions,
+              targets,
+              tableOffset,
+              tableDegrees,
+              censorVisible,
+              censorAttach,
+            )}
+          </pre>
         </section>
       </aside>
     </main>
@@ -239,6 +440,10 @@ function readout(
   speech: string,
   directions: Record<Side, Vec2 | null>,
   targets: Targets,
+  tableOffset: Vec2,
+  tableDegrees: number,
+  censorVisible: boolean,
+  censorAttach: Vec2,
 ): string {
   const said = speech.trim().length > 0 ? speech : null;
   return [
@@ -255,7 +460,16 @@ function readout(
     `rivi.setFootTarget("right", ${formatVec(targets.rightFoot)})`,
     `rivi.setKneeTarget("left", ${formatVec(targets.leftKnee)})`,
     `rivi.setKneeTarget("right", ${formatVec(targets.rightKnee)})`,
+    `rivi.setTableOffset(${formatVec(tableOffset)})`,
+    `rivi.setTableRotation(${formatRadians(tableDegrees)})`,
+    `rivi.setCensorVisible(${censorVisible})`,
+    `rivi.setCensorAttach(${formatVec(censorAttach)})`,
   ].join("\n");
+}
+
+function formatRadians(degrees: number): string {
+  const radians = Math.round(((degrees * Math.PI) / 180) * 1000) / 1000;
+  return String(radians);
 }
 
 function formatVec(value: Vec2 | null): string {
@@ -299,16 +513,21 @@ function IkHandle({
 }: {
   point: Vec2;
   label: string;
-  variant: "end" | "joint";
-  onDrag: (point: Vec2) => void;
+  variant: "end" | "joint" | "plate" | "censor";
+  onDrag: (point: Vec2, starting: boolean) => void;
 }) {
-  const joint = variant === "joint";
+  const appearance = {
+    end: { r: 11, fill: "#5cbdb3" },
+    joint: { r: 8, fill: "#f0c14e" },
+    plate: { r: 14, fill: "#b5a9ef" },
+    censor: { r: 8, fill: "#e07a9a" },
+  }[variant];
   return (
     <circle
       cx={point.x}
       cy={point.y}
-      r={joint ? 8 : 11}
-      fill={joint ? "#f0c14e" : "#5cbdb3"}
+      r={appearance.r}
+      fill={appearance.fill}
       stroke="#383053"
       strokeWidth={3}
       role="button"
@@ -316,12 +535,12 @@ function IkHandle({
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         const next = eventToCharacter(event);
-        if (next) onDrag(next);
+        if (next) onDrag(next, true);
       }}
       onPointerMove={(event) => {
         if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
         const next = eventToCharacter(event);
-        if (next) onDrag(next);
+        if (next) onDrag(next, false);
       }}
     >
       <title>{label}</title>

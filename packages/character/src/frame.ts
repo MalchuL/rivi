@@ -21,6 +21,19 @@ export interface FaceFrame {
   readonly blush: number;
 }
 
+/** Belly plate shift from its rest center, in character space. */
+export interface TableFrame {
+  readonly offset: Vec2;
+  /** Extra rotation in radians. Zero keeps the current orientation. */
+  readonly rotation: number;
+}
+
+/** Pixel mosaic. `attach` is the grid center in character space. */
+export interface CensorFrame {
+  readonly visible: boolean;
+  readonly attach: Vec2;
+}
+
 export interface BubbleFrame {
   readonly x: number;
   readonly y: number;
@@ -44,6 +57,8 @@ export interface CharacterFrame {
     readonly scaleX: number;
     readonly scaleY: number;
   };
+  readonly table: TableFrame;
+  readonly censor: CensorFrame;
   readonly leftArm: LimbFrame;
   readonly rightArm: LimbFrame;
   readonly leftLeg: LimbFrame;

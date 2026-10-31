@@ -24,6 +24,14 @@ export interface Character {
   setFootTarget(side: "left" | "right", target: Vec2 | null): void;
   /** World pole the knee bends toward. Null restores the default outward bend. */
   setKneeTarget(side: "left" | "right", target: Vec2 | null): void;
+  /** Character-space shift from the table's rest center. `(0, 0)` is the rest pose. */
+  setTableOffset(offset: Vec2): void;
+  /** Extra table rotation in radians. `0` keeps the current orientation. */
+  setTableRotation(radians: number): void;
+  /** Censor mosaic. Hidden until this is set true. */
+  setCensorVisible(visible: boolean): void;
+  /** Censor anchor in character space. Defaults between the legs, on the table. */
+  setCensorAttach(point: Vec2): void;
   tick(dtSeconds: number): void;
   getFrame(): CharacterFrame;
   subscribe(listener: () => void): () => void;

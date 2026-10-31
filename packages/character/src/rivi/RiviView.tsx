@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { Character } from "../character";
 import type { CharacterFrame } from "../frame";
+import type { Vec2 } from "../vec";
 import { Arm, BellyPlate, BodyShape, Face, Leg, SpeechBubble, bodyTransform } from "./parts";
-import { riviViewBoxAttr } from "./view-box";
+import { CENSOR_GRID, tableLocalTransform } from "./table";
+import { RIVI_VIEWBOX, riviViewBoxAttr } from "./view-box";
 
 export function RiviView({
   character,
@@ -32,25 +34,52 @@ export function RiviView({
     };
   }, [character]);
 
+  const plateTransform = tableLocalTransform(frame.body, frame.table.offset, frame.table.rotation);
+
   return (
-    <svg
-      className={className}
-      viewBox={riviViewBoxAttr()}
-      role="img"
-      aria-label={character.name}
-      data-state={frame.state}
-      data-emotion={frame.emotion}
-    >
-      <Leg limb={frame.rightLeg} side="right" />
-      <Leg limb={frame.leftLeg} side="left" />
-      <g data-part="torso" transform={bodyTransform(frame.body)}>
-        <BodyShape />
-        <BellyPlate />
-        <Face face={frame.face} />
-      </g>
-      <Arm limb={frame.rightArm} side="right" />
-      <Arm limb={frame.leftArm} side="left" />
-      <SpeechBubble bubble={frame.bubble} />
-    </svg>
+    <div className={className}>
+      <svg
+        viewBox={riviViewBoxAttr()}
+        role="img"
+        aria-label={character.name}
+        data-state={frame.state}
+        data-emotion={frame.emotion}
+        style={{ width: "100%", height: "100%", display: "block" }}
+      >
+        <Leg limb={frame.rightLeg} side="right" />
+        <Leg limb={frame.leftLeg} side="left" />
+        <g data-part="torso" transform={bodyTransform(frame.body)}>
+          <BodyShape />
+          <Face face={frame.face} />
+          {plateTransform ? (
+            <g transform={plateTransform}>
+              <BellyPlate />
+            </g>
+          ) : (
+            <BellyPlate />
+          )}
+        </g>
+        <Arm limb={frame.rightArm} side="right" />
+        <Arm limb={frame.leftArm} side="left" />
+        <SpeechBubble bubble={frame.bubble} />
+      </svg>
+      {frame.censor.visible ? <div data-part="censor" style={censorStyle(frame.censor.attach)} /> : null}
+    </div>
   );
+}
+
+/** CSS blur of whatever is behind the field. Backdrop pixelation is not reliable. */
+function censorStyle(attach: Vec2): CSSProperties {
+  const box = RIVI_VIEWBOX;
+  const { width, height } = CENSOR_GRID;
+  return {
+    position: "absolute",
+    left: `${((attach.x - width / 2 - box.minX) / box.width) * 100}%`,
+    top: `${((attach.y - height / 2 - box.minY) / box.height) * 100}%`,
+    width: `${(width / box.width) * 100}%`,
+    height: `${(height / box.height) * 100}%`,
+    backdropFilter: "blur(14px)",
+    WebkitBackdropFilter: "blur(14px)",
+    pointerEvents: "none",
+  };
 }

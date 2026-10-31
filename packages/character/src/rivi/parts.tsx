@@ -1,5 +1,6 @@
 import type { CharacterFrame, FaceFrame, LimbFrame } from "../frame";
 import { limbPath } from "../limb-curve";
+import { TABLE_LOCAL } from "./table";
 
 const OUTLINE = "#383053";
 const BODY = "#8574d9";
@@ -57,7 +58,16 @@ export function BodyShape() {
 export function BellyPlate() {
   return (
     <g data-part="belly">
-      <rect x={-50} y={58} width={100} height={52} rx={18} fill={BELLY} stroke={OUTLINE} strokeWidth={10} />
+      <rect
+        x={TABLE_LOCAL.x}
+        y={TABLE_LOCAL.y}
+        width={TABLE_LOCAL.width}
+        height={TABLE_LOCAL.height}
+        rx={TABLE_LOCAL.rx}
+        fill={BELLY}
+        stroke={OUTLINE}
+        strokeWidth={10}
+      />
     </g>
   );
 }
