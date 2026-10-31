@@ -33,7 +33,9 @@ export class HappyEmotion extends Emotion {
     const bounce = Math.sin(ctx.time * 4) * 0.04;
     return face({
       mouthSmile: 0.95,
-      squint: 0.38,
+      squint: 0.8,
+      mouthOpen: 0.2,
+      mouthWidth: 1.15,
       eyeScaleY: 0.82,
       blush: 0.35,
       browRaise: 0.15,

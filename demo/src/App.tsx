@@ -28,6 +28,12 @@ interface Targets {
   rightKnee: Vec2 | null;
 }
 
+// Preview each motion with a coherent expression; the emotion controls can override it.
+const MOTION_EMOTIONS: Record<RiviStateId, RiviEmotionId> = {
+  idle: "neutral", talk: "neutral", wave: "happy", point: "neutral", walk: "neutral",
+  shy: "shy", happy: "happy", think: "thinking", listen: "neutral", surprised: "surprised",
+};
+
 const EMPTY_TARGETS: Targets = {
   leftHand: null,
   rightHand: null,
@@ -79,6 +85,7 @@ export function App() {
   function chooseState(id: RiviStateId) {
     setStateId(id);
     rivi.setState(id);
+    chooseEmotion(MOTION_EMOTIONS[id]);
   }
 
   function chooseEmotion(id: RiviEmotionId) {
@@ -251,7 +258,8 @@ export function App() {
         <p className="hint">Character space is y-down. +x is screen right, the character&apos;s left.</p>
 
         <section>
-          <h2>State</h2>
+          <h2>Motion</h2>
+          <p className="hint">Motion previews use a matching expression. Choose another emotion below to mix them.</p>
           <div className="choices">
             {RIVI_STATES.map((state) => (
               <button

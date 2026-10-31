@@ -1,3 +1,4 @@
+import { easeInOut, interpolate } from "popmotion";
 import { AnimationState } from "../animation-state.js";
 import type { BodyChannels, SampleContext } from "../channels.js";
 import {
@@ -10,13 +11,24 @@ import {
 
 const POINT_REACH = 32;
 
+// Absolute-time samplers are independent of frame rate and safe to seek in previews.
+const happyTimes = [0, 0.18, 0.30, 0.46, 0.58, 0.72, 0.82, 1.02, 1.8];
+const happyLift = interpolate(happyTimes, [0, 0, 14, 30, 26, 0, 0, 0, 0], { ease: easeInOut });
+const happyScale = interpolate(happyTimes, [1, 0.94, 1.04, 1, 1.02, 0.94, 0.98, 1, 1], { ease: easeInOut });
+const happyArms = interpolate(
+  [0, 0.18, 0.34, 0.52, 0.66, 0.82, 1.10, 1.8],
+  [-10, 12, 6, -24, -24, -16, -10, -10], { ease: easeInOut },
+);
+const surprisePop = interpolate([0, 0.10, 0.22, 0.38, 0.62], [0, 1, 1, 0.2, 0], { ease: easeInOut });
+const surpriseHands = interpolate([0, 0.08, 0.24, 0.50], [0, 0.4, 1, 1], { ease: easeInOut });
+
 function waveTarget(time: number): { x: number; y: number } {
   const root = chainRoot(armRest("left"));
-  const flap = Math.sin(time * 9);
-  return {
-    x: root.x + 16 + flap * 6,
-    y: root.y - 26 - Math.abs(flap) * 8,
-  };
+  // A hand-led arc stays outside the torso even with the low attachment point.
+  const phase = time % 2.4;
+  const envelope = phase < 1.6 ? Math.sin(Math.PI * phase / 1.6) ** 2 : 0;
+  const angle = (-18 + Math.sin(phase * 10) * 13 * envelope) * Math.PI / 180;
+  return { x: root.x + 40 * Math.cos(angle), y: root.y + 40 * Math.sin(angle) };
 }
 
 function pointAims(ctx: SampleContext): { side: "left" | "right"; dir: { x: number; y: number } }[] {
@@ -39,13 +51,13 @@ export class IdleState extends AnimationState {
 
   sample(ctx: SampleContext): BodyChannels {
     const breath = Math.sin(ctx.time * 1.7);
-    const sway = Math.sin(ctx.time * 1.15) * 5;
+    const sway = (1 + Math.sin(ctx.time * 1.15)) * 2.5;
     return withRest({
       bodyY: breath * 1.6,
       bodyScaleX: 1 + breath * 0.012,
       bodyScaleY: 1 - breath * 0.018,
-      leftHandX: REST_BODY.leftHandX + sway,
-      rightHandX: REST_BODY.rightHandX - sway,
+      leftHandX: REST_BODY.leftHandX - sway,
+      rightHandX: REST_BODY.rightHandX + sway,
     });
   }
 }
@@ -59,11 +71,13 @@ export class TalkState extends AnimationState {
     const breath = Math.sin(ctx.time * 1.7);
     return withRest({
       bodyY: breath * 1.2 + bounce * 3.2,
-      bodyScaleX: 1 + breath * 0.01 + Math.abs(bounce) * 0.01,
+      bodyScaleX: 1 + breath * 0.01 + bounce * bounce * 0.02,
       bodyScaleY: 1 - breath * 0.012,
       bubbleEmphasis: 0.16,
-      leftHandY: REST_BODY.leftHandY + bounce * 3,
-      rightHandY: REST_BODY.rightHandY - bounce * 3,
+      leftHandX: REST_BODY.leftHandX - 5,
+      rightHandX: REST_BODY.rightHandX + 5,
+      leftHandY: REST_BODY.leftHandY + Math.sin(ctx.time * 8 - 0.4) * 5,
+      rightHandY: REST_BODY.rightHandY - Math.sin(ctx.time * 8 - 0.4) * 5,
     });
   }
 }
@@ -108,18 +122,19 @@ export class WalkState extends AnimationState {
     const left = Math.sin(cycle);
     const right = Math.sin(cycle + Math.PI);
     return withRest({
-      bodyY: Math.abs(Math.sin(cycle)) * -5,
+      bodyY: -2.5 + Math.cos(cycle * 2) * 2.5,
       bodyX: Math.sin(cycle * 0.5) * 2,
       bodyRotation: left * 0.04,
-      bodyScaleY: 1 + Math.abs(left) * 0.02,
+      bodyScaleX: 1 - Math.cos(cycle * 2) * 0.025,
+      bodyScaleY: 1 + Math.cos(cycle * 2) * 0.025,
       leftFootX: REST_BODY.leftFootX + left * 6,
-      leftFootY: REST_BODY.leftFootY - Math.max(0, left) * 16,
+      leftFootY: REST_BODY.leftFootY - (1 - Math.cos(cycle)) * 5,
       rightFootX: REST_BODY.rightFootX + right * 6,
-      rightFootY: REST_BODY.rightFootY - Math.max(0, right) * 16,
-      leftHandX: REST_BODY.leftHandX - left * 8,
-      leftHandY: REST_BODY.leftHandY - Math.abs(left) * 4,
-      rightHandX: REST_BODY.rightHandX - right * 8,
-      rightHandY: REST_BODY.rightHandY - Math.abs(right) * 4,
+      rightFootY: REST_BODY.rightFootY - (1 - Math.cos(cycle + Math.PI)) * 5,
+      leftHandX: REST_BODY.leftHandX - 10 - left * 5,
+      leftHandY: REST_BODY.leftHandY + Math.sin(cycle - 0.4) * 8,
+      rightHandX: REST_BODY.rightHandX + 10 + right * 5,
+      rightHandY: REST_BODY.rightHandY + Math.sin(cycle + Math.PI - 0.4) * 8,
     });
   }
 }
@@ -134,7 +149,7 @@ export class ShyState extends AnimationState {
       bodyY: 1.5 + settle * 0.6,
       bodyScaleX: 1.015,
       bodyScaleY: 0.985 - settle * 0.006,
-      bodyRotation: -0.02,
+      bodyRotation: -0.035,
     });
   }
 }
@@ -143,22 +158,28 @@ export class HappyState extends AnimationState {
   readonly id = "happy";
   readonly label = "Happy";
 
+  readonly blendDuration = 0.16;
+
   sample(ctx: SampleContext): BodyChannels {
-    const phase = (ctx.time * 2.4) % 1;
-    const hop = Math.sin(phase * Math.PI);
-    const squash = phase > 0.82 ? (phase - 0.82) / 0.18 : phase < 0.12 ? 1 - phase / 0.12 : 0;
-    const left = chainRoot(armRest("left"));
-    const right = chainRoot(armRest("right"));
+    const time = ctx.time % 1.8;
+    const scaleY = happyScale(time);
+    const scaleX = 1 / scaleY;
+    const angle = happyArms(time) * Math.PI / 180;
+    const root = chainRoot(armRest("left"));
+    const hand = { x: root.x + 40 * Math.cos(angle), y: root.y + 40 * Math.sin(angle) };
     return withRest({
-      bodyY: -hop * 16 + squash * 4,
-      bodyScaleX: 1 + squash * 0.06 - hop * 0.02,
-      bodyScaleY: 1 - squash * 0.08 + hop * 0.04,
-      leftHandX: left.x + 28,
-      leftHandY: left.y - 96 - hop * 18,
-      rightHandX: right.x - 28,
-      rightHandY: right.y - 96 - hop * 18,
-      leftFootY: REST_BODY.leftFootY - hop * 6,
-      rightFootY: REST_BODY.rightFootY - hop * 6,
+      // Plant both feet at world y=138 during preparation, landing, and the hold.
+      bodyY: 138 - 132 * scaleY - happyLift(time),
+      bodyScaleX: scaleX,
+      bodyScaleY: scaleY,
+      leftHandX: hand.x,
+      leftHandY: hand.y,
+      rightHandX: -hand.x,
+      rightHandY: hand.y,
+      leftFootX: 50 / scaleX,
+      rightFootX: -50 / scaleX,
+      leftFootY: 132,
+      rightFootY: 132,
     });
   }
 }
@@ -169,11 +190,12 @@ export class ThinkState extends AnimationState {
 
   sample(ctx: SampleContext): BodyChannels {
     const nod = Math.sin(ctx.time * 1.4) * 2;
+    const root = chainRoot(armRest("right"));
     return withRest({
       bodyY: nod * 0.4,
       bodyRotation: 0.04,
-      rightHandX: -116,
-      rightHandY: 2 + nod * 0.15,
+      rightHandX: root.x - 32,
+      rightHandY: root.y - 12 + nod * 0.3,
     });
   }
 }
@@ -183,13 +205,13 @@ export class ListenState extends AnimationState {
   readonly label = "Listen";
 
   sample(ctx: SampleContext): BodyChannels {
-    const lean = 0.1 + Math.sin(ctx.time * 1.2) * 0.02;
+    const lean = 0.07 + Math.sin(ctx.time * 1.2) * 0.008;
     return withRest({
       bodyX: 6,
       bodyRotation: lean,
-      bodyY: Math.sin(ctx.time * 1.5) * 0.8,
-      rightHandX: REST_BODY.rightHandX - 6,
-      rightHandY: REST_BODY.rightHandY - 4,
+      bodyY: Math.sin(ctx.time * 1.5) * 0.3,
+      rightHandX: REST_BODY.rightHandX + 10,
+      rightHandY: REST_BODY.rightHandY - 12,
     });
   }
 }
@@ -198,19 +220,21 @@ export class SurprisedState extends AnimationState {
   readonly id = "surprised";
   readonly label = "Surprised";
 
+  readonly blendDuration = 0.12;
+
   sample(ctx: SampleContext): BodyChannels {
-    const phase = (ctx.time % 1.6) / 1.6;
-    const jump = phase < 0.28 ? Math.sin((phase / 0.28) * Math.PI) : 0;
+    const pop = surprisePop(ctx.time);
+    const hands = surpriseHands(ctx.time);
     const left = chainRoot(armRest("left"));
-    const right = chainRoot(armRest("right"));
     return withRest({
-      bodyY: -jump * 20,
-      bodyScaleX: 1 - jump * 0.04,
-      bodyScaleY: 1 + jump * 0.06,
-      leftHandX: left.x + 78,
-      leftHandY: left.y - 28 - jump * 30,
-      rightHandX: right.x - 78,
-      rightHandY: right.y - 28 - jump * 30,
+      bodyY: -pop * 8,
+      bodyScaleX: 1 / (1 + pop * 0.035),
+      bodyScaleY: 1 + pop * 0.035,
+      // A narrow, recoiling pose reads differently from Happy's open-arm arc.
+      leftHandX: left.x + 40 - hands * 11,
+      leftHandY: left.y - hands * 24,
+      rightHandX: -left.x - 40 + hands * 11,
+      rightHandY: left.y - hands * 24,
     });
   }
 }

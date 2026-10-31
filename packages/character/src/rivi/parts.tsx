@@ -85,9 +85,14 @@ export function Face({ face }: { face: FaceFrame }) {
         </g>
       ) : null}
       <Brows face={face} />
-      <g data-part="eyes" fill={INK}>
+      <g data-part="eyes" fill={INK} opacity={1 - Math.max(0, Math.min(1, (face.squint - 0.35) / 0.45))}>
         <ellipse cx={-EYE_X + face.lookX} cy={EYE_Y + face.lookY} rx={rx} ry={ry} />
         <ellipse cx={EYE_X + face.lookX} cy={EYE_Y + face.lookY} rx={rx} ry={ry} />
+      </g>
+      <g data-part="smiling-eyes" fill="none" stroke={INK} strokeWidth={5} strokeLinecap="round"
+        opacity={Math.max(0, Math.min(1, (face.squint - 0.35) / 0.45))}>
+        <path d={`M ${-EYE_X - 11} ${EYE_Y + 2} Q ${-EYE_X} ${EYE_Y - 12} ${-EYE_X + 11} ${EYE_Y + 2}`} />
+        <path d={`M ${EYE_X - 11} ${EYE_Y + 2} Q ${EYE_X} ${EYE_Y - 12} ${EYE_X + 11} ${EYE_Y + 2}`} />
       </g>
       <Mouth face={face} />
     </g>
@@ -178,5 +183,5 @@ export function SpeechBubble({ bubble }: { bubble: CharacterFrame["bubble"] }) {
 
 export function bodyTransform(body: CharacterFrame["body"]): string {
   const deg = (body.rotation * 180) / Math.PI;
-  return `translate(${n(body.x)} ${n(body.y)}) rotate(${n(deg)}) scale(${n(body.scaleX)} ${n(body.scaleY)})`;
+  return `translate(${body.x} ${body.y}) rotate(${deg}) scale(${body.scaleX} ${body.scaleY})`;
 }

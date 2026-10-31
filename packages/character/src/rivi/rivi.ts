@@ -1,5 +1,4 @@
 import { clamp, easeInOut, mix } from "popmotion";
-import { vec2 } from "gl-matrix";
 import type { Character } from "../character.js";
 import { mixBody, mixFace, type BodyChannels, type SampleContext, type Side } from "../channels.js";
 import { solveChain } from "../chain.js";
@@ -17,17 +16,12 @@ import {
   legBend,
   legRest,
   segmentLengths,
-  transformChain,
   transformPoint,
   offsetToward,
 } from "./rig.js";
 import { DEFAULT_CENSOR_ATTACH } from "./table.js";
 import { blinkAmount, layoutSpeech, overlayViseme } from "./speech.js";
 import { RIVI_STATE_LIST } from "./states.js";
-
-/** Small pose changes deform the rest curve; larger reaches blend into IK. */
-const FOLD_GAP = 22;
-const UNFOLD_SPAN = 48;
 
 interface Ease {
   value: number;
@@ -73,30 +67,6 @@ function easeToward(ease: Ease, goal: number, dt: number): void {
     return;
   }
   ease.value = mix(ease.from, ease.to, easeInOut(clamp(0, 1, ease.elapsed / ease.duration)));
-}
-
-function gap(a: Vec2, b: Vec2): number {
-  return vec2.distance(vec2.fromValues(a.x, a.y), vec2.fromValues(b.x, b.y));
-}
-
-function mixPoints(from: readonly Vec2[], to: readonly Vec2[], t: number): Vec2[] {
-  return from.map((point, index) => {
-    const other = to[index] ?? point;
-    return { x: mix(point.x, other.x, t), y: mix(point.y, other.y, t) };
-  });
-}
-
-function shearTo(points: readonly Vec2[], goal: Vec2): Vec2[] {
-  const tip = points[points.length - 1];
-  if (!tip) return [...points];
-  const last = points.length - 1;
-  return points.map((point, index) => {
-    const along = last === 0 ? 0 : index / last;
-    return {
-      x: mix(point.x, point.x + (goal.x - tip.x), along),
-      y: mix(point.y, point.y + (goal.y - tip.y), along),
-    };
-  });
 }
 
 function toFrame(points: readonly Vec2[]): LimbFrame {
@@ -319,52 +289,31 @@ export class Rivi implements Character {
     const rest = kind === "arm" ? armRest(side) : legRest(side);
     const bend = kind === "arm" ? armBend(side) : legBend(side);
     const segment = kind === "arm" ? ARM_SEGMENT : LEG_SEGMENT;
-    const restWorld = transformChain(rest, body);
+    const root = transformPoint(rest[0]!, body);
     const goalWorld = transformPoint(goalLocal, body);
     const bendWorld = override.pole ?? transformPoint(bend, body);
     const lengths = segmentLengths(segment, scale);
-    const posed = this.poseCurve(restWorld, goalWorld, lengths, bendWorld);
-
-    const active = this.resolveTarget(posed, override, kind === "arm", segment * SEGMENT_COUNT * scale);
+    const active = this.resolveTarget(root, override, kind === "arm", segment * SEGMENT_COUNT * scale);
     if (active) override.held = active;
     const target = active ?? override.held;
     const weight = override.ease.value;
-    const root = posed[0];
-    if (!target || weight <= 0 || !root) {
-      if (weight <= 0) override.held = null;
-      return toFrame(posed);
-    }
-
-    const solved = solveChain({ root, target, lengths, bend: bendWorld });
-    return toFrame(mixPoints(posed, solved, weight));
-  }
-
-  private poseCurve(
-    restWorld: readonly Vec2[],
-    goal: Vec2,
-    lengths: readonly number[],
-    bend: Vec2,
-  ): Vec2[] {
-    const root = restWorld[0];
-    const tip = restWorld[restWorld.length - 1];
-    if (!root || !tip) return [...restWorld];
-    const sheared = shearTo(restWorld, goal);
-    const distance = gap(tip, goal);
-    if (distance <= FOLD_GAP) return sheared;
-    const solved = solveChain({ root, target: goal, lengths, bend });
-    const unfold = easeInOut(clamp(0, 1, (distance - FOLD_GAP) / UNFOLD_SPAN));
-    return mixPoints(sheared, solved, unfold);
+    if (weight <= 0) override.held = null;
+    // Blend targets before solving so transitions retain bone lengths and a single arc.
+    const goal = target && weight > 0 ? {
+      x: mix(goalWorld.x, target.x, weight),
+      y: mix(goalWorld.y, target.y, weight),
+    } : goalWorld;
+    return toFrame(solveChain({ root, target: goal, lengths, bend: bendWorld }));
   }
 
   private resolveTarget(
-    posed: readonly Vec2[],
+    root: Vec2,
     override: LimbOverride,
     isArm: boolean,
     fullReach: number,
   ): Vec2 | null {
     if (override.explicit) return override.explicit;
-    const root = posed[0];
-    if (!isArm || !override.direction || !root) return null;
+    if (!isArm || !override.direction) return null;
     return offsetToward(root, override.direction, fullReach * COMFORTABLE_REACH);
   }
 

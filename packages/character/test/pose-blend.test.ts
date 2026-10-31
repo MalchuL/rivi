@@ -23,6 +23,22 @@ function clip(id: string, base: number): PoseClip<Pose> {
 }
 
 describe("pose blend", () => {
+  it("starts a performance at entry time and preserves the source clock when interrupted", () => {
+    const clips = ["a", "b", "c"].map((id) => ({
+      id, blendDuration: 0.2, restartOnEnter: true, sample: (ctx: SampleContext) => ctx.time,
+    }));
+    const machine = createPoseBlend(clips, "a", mix);
+    machine.tick(10);
+    machine.set("b");
+    expect(machine.sample(context(10))).toBeCloseTo(10);
+    machine.tick(0.1);
+    const before = machine.sample(context(10.1));
+    machine.set("c");
+    expect(machine.sample(context(10.1))).toBeCloseTo(before);
+    machine.tick(0.2);
+    expect(machine.sample(context(10.3))).toBeCloseTo(0.2);
+  });
+
   it("preserves the current pose across repeated interruptions and keeps clips animated", () => {
     const machine = createPoseBlend([clip("a", 0), clip("b", 10), clip("c", 20)], "a", (from, to, t) => ({
       base: mix(from.base, to.base, t),

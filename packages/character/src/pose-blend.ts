@@ -5,6 +5,7 @@ import type { SampleContext } from "./channels.js";
 export interface PoseClip<T> {
   readonly id: string;
   readonly blendDuration: number;
+  readonly restartOnEnter?: boolean;
   sample(ctx: SampleContext): T;
 }
 
@@ -37,7 +38,11 @@ export function createPoseBlend<T>(
   const start = interpret as (value: unknown, onChange: () => void) => PoseMachine;
   const service = start(machine, () => undefined);
 
-  let sampleFrom = (ctx: SampleContext): T => initial.sample(ctx);
+  let clock = 0;
+  const sampler = (clip: PoseClip<T>, enteredAt: number) => (ctx: SampleContext): T =>
+    clip.sample(clip.restartOnEnter ? { ...ctx, time: ctx.time - enteredAt } : ctx);
+  let sampleTo = sampler(initial, 0);
+  let sampleFrom = sampleTo;
   let toId = initialId;
   let elapsed = 0;
   let duration = initial.blendDuration;
@@ -50,15 +55,16 @@ export function createPoseBlend<T>(
     set(id: string): void {
       if (!byId.has(id)) throw new Error(`Unknown clip "${id}"`);
       if (id === toId) return;
-      const previousTo = byId.get(toId)!;
+      const previousTo = sampleTo;
       if (blending) {
         const previousFrom = sampleFrom;
         const progress = easeInOut(clamp(0, 1, elapsed / duration));
-        sampleFrom = (ctx) => mixPose(previousFrom(ctx), previousTo.sample(ctx), progress);
+        sampleFrom = (ctx) => mixPose(previousFrom(ctx), previousTo(ctx), progress);
       } else {
-        sampleFrom = (ctx) => previousTo.sample(ctx);
+        sampleFrom = (ctx) => previousTo(ctx);
       }
       toId = id;
+      sampleTo = sampler(byId.get(id)!, clock);
       service.send(id);
       if (service.machine.current !== id) {
         throw new Error(`State machine did not enter "${id}"`);
@@ -68,17 +74,17 @@ export function createPoseBlend<T>(
       blending = duration > 0;
     },
     tick(dt: number): void {
+      clock += dt;
       if (!blending) return;
       elapsed += dt;
       if (elapsed >= duration) {
         elapsed = duration;
         blending = false;
-        const destination = byId.get(toId)!;
-        sampleFrom = (ctx) => destination.sample(ctx);
+        sampleFrom = sampleTo;
       }
     },
     sample(ctx: SampleContext): T {
-      const to = byId.get(toId)!.sample(ctx);
+      const to = sampleTo(ctx);
       if (!blending) return to;
       const from = sampleFrom(ctx);
       const progress = duration <= 0 ? 1 : easeInOut(clamp(0, 1, elapsed / duration));

@@ -33,7 +33,9 @@ rivi.tick(1 / 60);
 const frame = rivi.getFrame();
 ```
 
-`setState` and `setEmotion` may go from any clip to any other. The pose eases over the destination blend duration (0.35s for states, 0.25s for emotions). Both clips keep sampling the shared clock during the blend.
+`setState` and `setEmotion` may go from any clip to any other. The pose eases over the destination blend duration (normally 0.35s for states and 0.25s for emotions; Happy and Surprised enter faster). Body performances restart on entry so preparation precedes the action; outgoing clips continue on their own clocks during blends. Emotions use the shared clock. State and emotion remain independent: pair `setState("happy")` with `setEmotion("happy")` for the full celebration. The demo pairs them when selecting a motion and allows changing the emotion afterward.
+
+Motion implementation and source references are in [`docs/motion-design.md`](../../docs/motion-design.md).
 
 Each arm and each leg is one curve through a chain of at least six joints. `setHandTarget` / `setFootTarget` aim that chain. Pass `null` to ease the curve back to the animated pose. `setHandDirection` aims from the shoulder along a direction at a comfortable reach; an explicit hand target wins for that hand.
 

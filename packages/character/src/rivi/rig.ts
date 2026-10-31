@@ -36,8 +36,9 @@ export const RIGHT_LEG_REST: readonly Vec2[] = LEFT_LEG_REST.map((point) => ({ x
 /** Outside of the body, so a reach curls away from the face. */
 export const LEFT_ARM_BEND: Vec2 = { x: 132, y: 128 };
 export const RIGHT_ARM_BEND: Vec2 = { x: -132, y: 128 };
-export const LEFT_LEG_BEND: Vec2 = { x: 52, y: 168 };
-export const RIGHT_LEG_BEND: Vec2 = { x: -52, y: 168 };
+// Keep the resting knee pole outside the stride so walking does not flip the bend.
+export const LEFT_LEG_BEND: Vec2 = { x: 100, y: 118 };
+export const RIGHT_LEG_BEND: Vec2 = { x: -100, y: 118 };
 
 function tip(points: readonly Vec2[]): Vec2 {
   const end = points[points.length - 1];
