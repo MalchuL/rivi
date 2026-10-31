@@ -15,34 +15,17 @@ export const ARM_REACH = SEGMENT_COUNT * ARM_SEGMENT;
 export const LEG_REACH = SEGMENT_COUNT * LEG_SEGMENT;
 export const COMFORTABLE_REACH = 0.74;
 
-/**
- * Small hook on the lower corner, beside the belly.
- * The root is the stroke centerline, radius 54 around the corner center
- * (40, 48), inward of the outer rim. The curl is about 5 by 6.
- */
-export const LEFT_ARM_REST: readonly Vec2[] = [
-  { x: 70.78, y: 92.37 },
-  { x: 73.78, y: 93.37 },
-  { x: 75.78, y: 95.37 },
-  { x: 75.78, y: 97.37 },
-  { x: 73.78, y: 98.37 },
-  { x: 71.78, y: 97.87 },
-  { x: 70.78, y: 96.37 },
-];
+/** Arms extend horizontally from their original lower-corner attachments. */
+export const LEFT_ARM_REST: readonly Vec2[] = Array.from(
+  { length: SEGMENT_COUNT + 1 },
+  (_, index) => ({ x: 70.78 + index * ARM_SEGMENT, y: 92.37 }),
+);
 
-/**
- * Stub at the belly's bottom edge. The round cap ends just below it,
- * splayed slightly outward.
- */
-export const LEFT_LEG_REST: readonly Vec2[] = [
-  { x: 50, y: 108 },
-  { x: 50.6, y: 110 },
-  { x: 51.2, y: 112 },
-  { x: 51.8, y: 114 },
-  { x: 52.5, y: 116 },
-  { x: 53.2, y: 118 },
-  { x: 54, y: 120 },
-];
+/** Legs hang from their original belly-edge attachments at full bone length. */
+export const LEFT_LEG_REST: readonly Vec2[] = Array.from(
+  { length: SEGMENT_COUNT + 1 },
+  (_, index) => ({ x: 50, y: 108 + index * LEG_SEGMENT }),
+);
 
 /** Center of the belly rect (`x=-50 y=58`, 100 by 52) in body space. */
 export const BELLY_CENTER: Vec2 = { x: 0, y: 84 };

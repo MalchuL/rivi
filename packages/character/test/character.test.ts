@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARM_REACH, LEG_REACH } from "../src/rivi/rig";
+import { ARM_REACH, LEG_REACH, transformPoint } from "../src/rivi/rig";
 import { Rivi } from "../src/rivi/rivi";
 
 function distance(a: { x: number; y: number }, b: { x: number; y: number }): number {
@@ -41,6 +41,32 @@ function settle(character: Rivi, steps = 8): void {
 }
 
 describe("Rivi", () => {
+  it("starts with extended arms and downward legs, and keeps them after settling", () => {
+    const rivi = new Rivi();
+    for (const dt of [0, 0.05, 0.35]) {
+      rivi.tick(dt);
+      const frame = rivi.getFrame();
+      for (const [side, direction] of [["left", 1], ["right", -1]] as const) {
+        expect(frame[`${side}Arm`].root).toEqual(
+          transformPoint({ x: direction * 70.78, y: 92.37 }, frame.body),
+        );
+        expect(frame[`${side}Leg`].root).toEqual(
+          transformPoint({ x: direction * 50, y: 108 }, frame.body),
+        );
+      }
+      for (const [arm, direction] of [[frame.leftArm, 1], [frame.rightArm, -1]] as const) {
+        expect((arm.end.x - arm.root.x) * direction).toBeGreaterThan(ARM_REACH * 0.95);
+        expect(Math.abs(arm.end.y - arm.root.y)).toBeLessThan(2);
+        expect(arm.points).toHaveLength(7);
+      }
+      for (const leg of [frame.leftLeg, frame.rightLeg]) {
+        expect(leg.end.y - leg.root.y).toBeGreaterThan(LEG_REACH * 0.95);
+        expect(Math.abs(leg.end.x - leg.root.x)).toBeLessThan(2);
+        expect(leg.points).toHaveLength(7);
+      }
+    }
+  });
+
   it("sets and clears speech", () => {
     const rivi = new Rivi();
     expect(rivi.getSpeech()).toBeNull();

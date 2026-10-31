@@ -25,7 +25,7 @@ import { DEFAULT_CENSOR_ATTACH } from "./table.js";
 import { blinkAmount, layoutSpeech, overlayViseme } from "./speech.js";
 import { RIVI_STATE_LIST } from "./states.js";
 
-/** Goals inside this distance keep the authored hook. Past it, the chain unfolds into IK. */
+/** Small pose changes deform the rest curve; larger reaches blend into IK. */
 const FOLD_GAP = 22;
 const UNFOLD_SPAN = 48;
 
