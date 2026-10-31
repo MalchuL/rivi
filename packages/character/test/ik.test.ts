@@ -29,6 +29,35 @@ function maxTurnDegrees(points: readonly { x: number; y: number }[]): number {
 }
 
 describe("solveChain", () => {
+  it("spreads hand bends evenly along one arc while preserving endpoints and bone lengths", () => {
+    const root = { x: 70.78, y: 92.37 };
+    for (const reach of [12, 24, 36, 42]) {
+      for (const side of [-1, 1]) {
+        const target = { x: root.x + reach, y: root.y };
+        const points = solveChain({
+          root, target, lengths: [7, 7, 7, 7, 7, 7],
+          bend: { x: root.x, y: root.y + side * 40 },
+        });
+        expect(points[0]).toEqual(root);
+        expect(distance(points[6]!, target)).toBeLessThan(0.05);
+        const turns: number[] = [];
+        for (let index = 1; index < points.length; index += 1) {
+          expect(distance(points[index - 1]!, points[index]!)).toBeCloseTo(7, 4);
+          if (index === points.length - 1) continue;
+          const a = points[index - 1]!;
+          const b = points[index]!;
+          const c = points[index + 1]!;
+          turns.push(Math.atan2(
+            (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x),
+            (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y),
+          ));
+        }
+        expect(Math.max(...turns) - Math.min(...turns)).toBeLessThan(0.01);
+        if (reach < 42) expect((points[3]!.y - root.y) * side).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it("reaches a reachable target with one chain of at least six joints", () => {
     const root = { x: 0, y: 0 };
     const target = { x: 40, y: 50 };

@@ -37,16 +37,32 @@ export function solveChain(input: ChainSolve): Vec2[] {
   if (bendOffset.length() < 1e-4) bendOffset.set(0, 1);
   else bendOffset.normalize();
 
+  // Seed a circular arc so FABRIK preserves an even bend instead of a sharp elbow.
+  const reach = input.lengths.reduce((sum, length) => sum + length, 0);
+  const ratio = Math.min(1, target.minus(root).length() / reach);
+  const count = input.lengths.length;
+  let low = 0;
+  let high = (2 * Math.PI) / count;
+  for (let iteration = 0; iteration < 40; iteration += 1) {
+    const turn = (low + high) / 2;
+    const chord = Math.sin(count * turn / 2) / (count * Math.sin(turn / 2));
+    if (chord > ratio) low = turn;
+    else high = turn;
+  }
+  const turn = (low + high) / 2;
+  const side = toTarget.cross(bendOffset) >= 0 ? 1 : -1;
   const direction = toTarget.clone();
-  direction.rotate(toTarget.cross(bendOffset) >= 0 ? 0.65 : -0.65);
+  direction.rotate(side * turn * (count - 1) / 2);
 
   chain.addBone(new Bone2D(root, undefined, direction, first, BEND_DEGREES, BEND_DEGREES));
-  for (let index = 1; index < input.lengths.length; index += 1) {
+  for (let index = 1; index < count; index += 1) {
     const length = input.lengths[index] ?? first;
-    chain.addConsecutiveBone(direction, length, BEND_DEGREES, BEND_DEGREES);
+    const nextDirection = toTarget.clone();
+    nextDirection.rotate(side * turn * ((count - 1) / 2 - index));
+    chain.addConsecutiveBone(nextDirection, length, BEND_DEGREES, BEND_DEGREES);
   }
   chain.setBaseboneConstraintType(BaseboneConstraintType.GLOBAL_ROTOR);
-  chain.setBaseboneConstraintUV(toTarget);
+  chain.setBaseboneConstraintUV(direction);
   chain.solveForTarget(target);
 
   const base = chain.bones[0];
