@@ -1,0 +1,30 @@
+import type { CharacterFrame } from "./frame";
+import type { Vec2 } from "./vec";
+
+export type { Vec2 } from "./vec";
+
+/**
+ * A code-driven character.
+ * Call `tick` from a frame loop, then read `getFrame` for the pose to draw.
+ * Setters notify subscribers immediately so a view can stay in sync.
+ */
+export interface Character {
+  readonly id: string;
+  readonly name: string;
+  getState(): string;
+  getEmotion(): string;
+  setState(id: string): void;
+  setEmotion(id: string): void;
+  say(text: string | null): void;
+  getSpeech(): string | null;
+  setHandDirection(side: "left" | "right", direction: Vec2 | null): void;
+  setHandTarget(side: "left" | "right", target: Vec2 | null): void;
+  /** World pole the elbow bends toward. Null restores the default outward bend. */
+  setElbowTarget(side: "left" | "right", target: Vec2 | null): void;
+  setFootTarget(side: "left" | "right", target: Vec2 | null): void;
+  /** World pole the knee bends toward. Null restores the default outward bend. */
+  setKneeTarget(side: "left" | "right", target: Vec2 | null): void;
+  tick(dtSeconds: number): void;
+  getFrame(): CharacterFrame;
+  subscribe(listener: () => void): () => void;
+}

@@ -1,0 +1,13 @@
+{
+  "name": "rivi-workspace",
+  "private": true,
+  "workspaces": [
+    "packages/character",
+    "demo"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w rivi-demo",
+    "test": "npm run test -w rivi",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}
