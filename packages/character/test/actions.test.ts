@@ -96,6 +96,46 @@ describe("Rivi action catalog", () => {
     expect(length(leftArm.points)).toBeLessThan(44);
   });
 
+  it("uses straight arms for love-struck, stretch, and rage", () => {
+    for (const id of ["love-struck", "stretch", "rage"]) {
+      const rivi = new Rivi();
+      const action = RIVI_ACTIONS.find((clip) => clip.id === id)!;
+      rivi.play(id); rivi.tick(action.duration * 0.55);
+      const frame = rivi.getFrame();
+      for (const arm of [frame.leftArm, frame.rightArm]) {
+        const length = arm.points.slice(1).reduce((sum, point, index) => sum + distance(arm.points[index]!, point), 0);
+        expect(distance(arm.root, arm.end) / length, id).toBeGreaterThan(0.98);
+      }
+    }
+  });
+
+  it("raises both hands beside the face when scared", () => {
+    const rivi = new Rivi();
+    const action = RIVI_ACTIONS.find((clip) => clip.id === "scared")!;
+    rivi.play(action.id); rivi.tick(action.duration * 0.6);
+    const frame = rivi.getFrame();
+    expect(frame.leftArm.end.y - frame.body.y).toBeLessThan(40);
+    expect(frame.rightArm.end.y - frame.body.y).toBeLessThan(40);
+    expect(frame.leftArm.end.x - frame.body.x).toBeGreaterThan(0);
+    expect(frame.rightArm.end.x - frame.body.x).toBeLessThan(0);
+  });
+
+  it("uses the opposite elbow direction for the requested moving hands", () => {
+    const styles: Readonly<Record<string, readonly ("left" | "right")[]>> = {
+      cheer: ["left", "right"], salute: ["right"], beckon: ["left"], "thumbs-up": ["left"],
+      "knock-screen": ["right"], yawn: ["left"], stumble: ["left", "right"], "middle-finger": ["right"],
+      "evil-laugh": ["left", "right"], "drink-coffee": ["left"], idea: ["left"],
+      "celebrate-confetti": ["left", "right"], "magic-wand": ["left"], frozen: ["left", "right"],
+      snow: ["left", "right"], windy: ["left", "right"], thunderstorm: ["left", "right"], scared: ["left", "right"],
+    };
+    for (const [id, sides] of Object.entries(styles)) {
+      const rivi = new Rivi();
+      const action = RIVI_ACTIONS.find((clip) => clip.id === id)!;
+      rivi.play(id); rivi.tick(action.duration * 0.55);
+      for (const side of sides) expect(rivi.rig.get(`${side}Arm`)!.getValue().bend, `${id} ${side}`).toBeGreaterThan(0.5);
+    }
+  });
+
   it("preserves the visible limb pose when an action is interrupted", () => {
     for (const action of RIVI_ACTIONS) {
       for (const phase of [0.2, 0.5, 0.8]) {

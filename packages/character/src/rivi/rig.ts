@@ -17,10 +17,10 @@ export const LEG_REACH = SEGMENT_COUNT * LEG_SEGMENT;
 export const GROUND_Y = 138;
 export const COMFORTABLE_REACH = 0.74;
 
-/** Arms extend horizontally from their original lower-corner attachments. */
+/** Arms hang from their original lower-corner attachments. */
 export const LEFT_ARM_REST: readonly Vec2[] = Array.from(
   { length: SEGMENT_COUNT + 1 },
-  (_, index) => ({ x: 70.78 + index * ARM_SEGMENT, y: 92.37 }),
+  (_, index) => ({ x: 70.78 + index * ARM_SEGMENT * 0.5, y: 92.37 + index * ARM_SEGMENT * 0.7 }),
 );
 
 /** Legs hang from their original belly-edge attachments at full bone length. */

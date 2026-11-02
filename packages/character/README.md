@@ -89,11 +89,13 @@ A rig ignores missing controls and properties in animation poses; omitted proper
 Rivi and Pip both support:
 
 - `body`: `x`, `y`, `rotation` (radians), `scaleX`, `scaleY`.
-- `leftHand`, `rightHand`: `x`, `y` offsets from the character's resting hand position in local coordinates. Positive x is screen right; positive y is down.
+- `leftHand`, `rightHand`: `x`, `y` offsets from the character's resting hand position in local coordinates. Positive x is screen right; positive y is down. Rivi's resting hands hang below its original arm attachments.
 - `leftEye`, `rightEye`: `open` (0 closed, 1 open); Rivi also supports `scaleX`, `scaleY`, `lookX`, `lookY`, and `squint`.
 - `leftBrow`, `rightBrow`: `raise`; `mouth`: `smile`, `open`, `width`.
 
 Rivi additionally supports `leftFoot` and `rightFoot` offsets, `face.x`, `face.y`, `face.scaleX`, `face.scaleY`, and `face.opacity` for moving, scaling, and fading the eyes, brows, cheeks, and mouth together, `cheeks.blush`, and `bubble.emphasis`. Face offsets are body-local and y-down; their rendered limits are ±80 horizontally and ±12 vertically in Rivi units. Face scales are limited to 0.7–1.2 and opacity to 0–1. Pip supports `tail.angle` in degrees. `left` and `right` describe the character's sides, not the viewer's.
+
+Rivi's `leftArm` and `rightArm` controls also accept `bend` (0 for the relaxed elbow direction, 1 for the opposite direction) and `straight` (0–1). Straightening extends the authored hand target toward the arm's full reach. Explicit hand targets and elbow poles retain priority.
 
 ## Create another character
 

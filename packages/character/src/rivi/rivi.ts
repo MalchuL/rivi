@@ -159,8 +159,8 @@ export class Rivi extends Character<CharacterFrame> {
       }
       bodyTransform.y += correction;
     }
-    const leftArm = this.limb("arm", "left", bodyTransform, scale, handGoal(body, "left"), this.rig.hand("left")!, pose.leftArm!.reach!);
-    const rightArm = this.limb("arm", "right", bodyTransform, scale, handGoal(body, "right"), this.rig.hand("right")!, pose.rightArm!.reach!);
+    const leftArm = this.limb("arm", "left", bodyTransform, scale, handGoal(body, "left"), this.rig.hand("left")!, pose.leftArm!);
+    const rightArm = this.limb("arm", "right", bodyTransform, scale, handGoal(body, "right"), this.rig.hand("right")!, pose.rightArm!);
     const groundedFoot = (side: Side): Vec2 => {
       const goal = footGoal(body, side);
       const contact = footContact(side);
@@ -250,7 +250,7 @@ export class Rivi extends Character<CharacterFrame> {
     scale: number,
     goalLocal: Vec2,
     override: LimbControl,
-    reach = 1,
+    armPose?: ElementPose,
   ): LimbFrame {
     const rest = kind === "arm" ? armRest(side) : legRest(side);
     const bend = kind === "arm" ? armBend(side) : legBend(side);
@@ -258,12 +258,21 @@ export class Rivi extends Character<CharacterFrame> {
     const root = transformPoint(rest[0]!, body);
     const goalWorld = transformPoint(goalLocal, body);
     // Interactive targets retain the ordinary reach while action poses can stretch.
-    const actionReach = kind === "arm" ? mix(Math.max(1, Math.min(2.5, reach)), 1, override.ease.value) : 1;
+    const styleWeight = kind === "arm" && !override.pole ? 1 - override.ease.value : 0;
+    const bendAmount = clamp(0, 1, armPose?.bend ?? 0) * styleWeight;
+    const switchStraight = 1 - (2 * bendAmount - 1) ** 2;
+    const desiredReach = kind === "arm" ? mix(Math.max(1, Math.min(2.5, armPose?.reach ?? 1)), 1, override.ease.value) : 1;
+    const actionReach = mix(desiredReach, 1, switchStraight);
     const lengths = segmentLengths(segment, scale * actionReach);
+    const straight = Math.max(clamp(0, 1, armPose?.straight ?? 0) * styleWeight, switchStraight);
+    const dx = goalWorld.x - root.x; const dy = goalWorld.y - root.y;
+    const distance = Math.hypot(dx, dy);
+    const extended = distance > 1e-6 ? mix(distance, Math.max(distance, lengths.reduce((sum, length) => sum + length, 0)), straight) / distance : 1;
+    const target = { x: root.x + dx * extended, y: root.y + dy * extended };
     return override.solve({
-      root, target: goalWorld, lengths, bend: transformPoint(bend, body),
-      bendSign: side === "left" ? (kind === "arm" ? 1 : -1) : (kind === "arm" ? -1 : 1),
-      directionReach: segment * SEGMENT_COUNT * scale * 0.74,
+      root, target, lengths, bend: transformPoint(bend, body),
+      bendSign: side === "left" ? (bendAmount >= 0.5 ? 1 : -1) : (bendAmount >= 0.5 ? -1 : 1),
+      directionReach: segment * SEGMENT_COUNT * scale * (override.pole ? 0.74 : mix(0.74, 1, clamp(0, 1, armPose?.straight ?? 0))),
     });
   }
 }

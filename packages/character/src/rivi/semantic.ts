@@ -23,13 +23,23 @@ export function facePose(face: FaceChannels): SemanticPose {
   };
 }
 const neutral = RIVI_EMOTION_LIST[0].sample({ time: 0, speech: null, handDirection: { left: null, right: null } });
-export const RIVI_REST = { ...bodyPose(REST_BODY), ...facePose(neutral), face: { x: 0, y: 0, scaleX: 1, scaleY: 1, opacity: 1 }, leftArm: { reach: 1 }, rightArm: { reach: 1 }, grounding: { weight: 0, left: 1, right: 1 } };
+export const RIVI_REST = { ...bodyPose(REST_BODY), ...facePose(neutral), face: { x: 0, y: 0, scaleX: 1, scaleY: 1, opacity: 1 }, leftArm: { reach: 1, bend: 0, straight: 0 }, rightArm: { reach: 1, bend: 0, straight: 0 }, grounding: { weight: 0, left: 1, right: 1 } };
 
 export const animations: Animation[] = [...RIVI_STATE_LIST.map((clip) => ({
   id: clip.id, label: clip.label, blendDuration: clip.blendDuration, restartOnEnter: clip.restartOnEnter, overrideEmotion: false,
   sample: (ctx: SampleContext) => {
     const pose = bodyPose(clip.sample(ctx));
     if (clip.id === "happy") return localPose(pose);
+    if (clip.id === "point") {
+      const left = ctx.handDirection.left !== null;
+      const right = ctx.handDirection.right !== null || !left;
+      return localPose({ ...pose, leftArm: { straight: left ? 1 : 0 }, rightArm: { straight: right ? 1 : 0 }, grounding: { weight: 1 } });
+    }
+    if (["talk", "wave", "think", "listen", "surprised"].includes(clip.id)) {
+      const left = clip.id === "talk" || clip.id === "wave" || clip.id === "surprised";
+      const right = clip.id !== "wave";
+      return localPose({ ...pose, leftArm: { bend: left ? 1 : 0 }, rightArm: { bend: right ? 1 : 0 }, grounding: { weight: 1 } });
+    }
     if (clip.id === "walk") {
       const step = Math.sin(ctx.time * 5.2);
       const leftLift = Math.max(0, step) ** 2;

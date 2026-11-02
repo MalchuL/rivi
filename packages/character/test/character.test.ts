@@ -41,7 +41,7 @@ function settle(character: Rivi, steps = 8): void {
 }
 
 describe("Rivi", () => {
-  it("starts with extended arms and downward legs, and keeps them after settling", () => {
+  it("starts with relaxed downward arms and keeps the original limb attachments", () => {
     const rivi = new Rivi();
     for (const dt of [0, 0.05, 0.35]) {
       rivi.tick(dt);
@@ -55,8 +55,9 @@ describe("Rivi", () => {
         );
       }
       for (const [arm, direction] of [[frame.leftArm, 1], [frame.rightArm, -1]] as const) {
-        expect((arm.end.x - arm.root.x) * direction).toBeGreaterThan(ARM_REACH * 0.95);
-        expect(Math.abs(arm.end.y - arm.root.y)).toBeLessThan(2);
+        expect((arm.end.x - arm.root.x) * direction).toBeGreaterThan(0);
+        expect(arm.end.y - arm.root.y).toBeGreaterThan(ARM_REACH * 0.6);
+        expect((middle(arm.points).x - (arm.root.x + arm.end.x) / 2) * direction).toBeGreaterThan(1);
         expect(arm.points).toHaveLength(7);
       }
       for (const leg of [frame.leftLeg, frame.rightLeg]) {
@@ -65,6 +66,34 @@ describe("Rivi", () => {
         expect(Math.abs(leg.end.x - leg.root.x)).toBeLessThan(8);
         expect(leg.points).toHaveLength(7);
       }
+    }
+  });
+
+  it("keeps the hands lowered in everyday and passive motions", () => {
+    for (const id of ["idle", "shy", "talk", "walk", "fart", "listen-music"]) {
+      const rivi = new Rivi();
+      rivi.play(id); rivi.tick(0.9);
+      const frame = rivi.getFrame();
+      for (const arm of [frame.leftArm, frame.rightArm]) {
+        expect(arm.end.y - arm.root.y, id).toBeGreaterThan(ARM_REACH * 0.3);
+      }
+    }
+  });
+
+  it("straightens the pointing arm without changing the resting arm", () => {
+    const rivi = new Rivi(); rivi.play("point"); rivi.tick(0.8);
+    const { leftArm, rightArm } = rivi.getFrame();
+    expect(distance(rightArm.root, rightArm.end)).toBeGreaterThan(ARM_REACH * 0.98);
+    expect(distance(leftArm.root, leftArm.end)).toBeLessThan(ARM_REACH * 0.95);
+    rivi.rig.hand("right")!.setDirection({ x: -1, y: -0.4 }); rivi.tick(0.8);
+    const directed = rivi.getFrame().rightArm;
+    expect(distance(directed.root, directed.end)).toBeGreaterThan(ARM_REACH * 0.98);
+  });
+
+  it("uses the opposite elbow direction for the moving arms in expressive loops", () => {
+    for (const [id, sides] of [["talk", ["left", "right"]], ["wave", ["left"]], ["think", ["right"]], ["listen", ["right"]], ["surprised", ["left", "right"]]] as const) {
+      const rivi = new Rivi(); rivi.play(id); rivi.tick(0.8);
+      for (const side of sides) expect(rivi.rig.get(`${side}Arm`)!.getValue().bend, `${id} ${side}`).toBeCloseTo(1);
     }
   });
 

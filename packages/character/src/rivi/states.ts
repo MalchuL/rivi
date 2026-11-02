@@ -20,7 +20,7 @@ const happyArms = interpolate(
   [-10, 12, 6, -24, -24, -16, -10, -10], { ease: easeInOut },
 );
 const surprisePop = interpolate([0, 0.10, 0.22, 0.38, 0.62], [0, 1, 1, 0.2, 0], { ease: easeInOut });
-const surpriseHands = interpolate([0, 0.08, 0.24, 0.50], [0, 0.4, 1, 1], { ease: easeInOut });
+const surpriseHands = interpolate([0, 0.10, 0.34, 0.50], [0, 0.3, 1, 1], { ease: easeInOut });
 
 function waveTarget(time: number): { x: number; y: number } {
   const root = chainRoot(armRest("left"));
@@ -231,10 +231,10 @@ export class SurprisedState extends AnimationState {
       bodyScaleX: 1 / (1 + pop * 0.035),
       bodyScaleY: 1 + pop * 0.035,
       // A narrow, recoiling pose reads differently from Happy's open-arm arc.
-      leftHandX: left.x + 40 - hands * 11,
-      leftHandY: left.y - hands * 24,
-      rightHandX: -left.x - 40 + hands * 11,
-      rightHandY: left.y - hands * 24,
+      leftHandX: REST_BODY.leftHandX + (left.x + 29 - REST_BODY.leftHandX) * hands,
+      leftHandY: REST_BODY.leftHandY + (left.y - 24 - REST_BODY.leftHandY) * hands,
+      rightHandX: REST_BODY.rightHandX + (-left.x - 29 - REST_BODY.rightHandX) * hands,
+      rightHandY: REST_BODY.rightHandY + (left.y - 24 - REST_BODY.rightHandY) * hands,
     });
   }
 }

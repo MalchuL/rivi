@@ -1,6 +1,7 @@
 import { easeInOut, interpolate } from "popmotion";
 import { Animation, Pose } from "../semantic.js";
 import type { SampleContext } from "../channels.js";
+import { REST_BODY, armRest } from "./rig.js";
 
 export type RiviVisualKind = "gas" | "angryGas" | "tear" | "anger" | "heart" | "stars" | "sweat" | "spark" | "confetti" | "music" | "coffee" | "book" | "pencil" | "gift" | "wand" | "umbrella" | "rain" | "phone" | "sneeze" | "bubble" | "sleep" | "thumb" | "bulb" | "headphones" | "middleFinger" | "butt" | "knock" | "tongue" | "heat" | "frost" | "rainstorm" | "snow" | "wind" | "thunder";
 export type RiviVisualAnchor = "body" | "leftHand" | "rightHand" | "world";
@@ -27,6 +28,7 @@ interface ActionDefinition {
   readonly id: string; readonly label: string; readonly category: string;
   readonly duration: number; readonly pose: Gesture; readonly windup?: Gesture;
   readonly motion?: Gesture; readonly cycles?: number;
+  readonly bendIn?: number;
   readonly visual?: RiviVisualKind; readonly prop?: RiviVisualKind;
   readonly propAnchor?: RiviVisualAnchor; readonly propX?: number; readonly propY?: number;
   readonly prop2?: RiviVisualKind; readonly prop2Anchor?: RiviVisualAnchor; readonly prop2X?: number; readonly prop2Y?: number;
@@ -51,6 +53,20 @@ const beats: Readonly<Record<string, Beats>> = {
   "celebrate-confetti": [0.16, 0.28, 0.82], "open-gift": [0.18, 0.35, 0.82],
   "listen-music": [0.17, 0.36, 0.85], "magic-wand": [0.16, 0.33, 0.79],
   "umbrella-rain": [0.16, 0.36, 0.84], "phone-call": [0.16, 0.34, 0.82],
+};
+
+interface ArmStyle { readonly left?: "bend" | "straight"; readonly right?: "bend" | "straight" }
+const armStyles: Readonly<Record<string, ArmStyle>> = {
+  "love-struck": { left: "straight", right: "straight" }, stretch: { left: "straight", right: "straight" },
+  rage: { left: "straight", right: "straight" },
+  cheer: { left: "bend", right: "bend" }, salute: { right: "bend" }, beckon: { left: "bend" },
+  "thumbs-up": { left: "bend" }, "knock-screen": { right: "bend" }, yawn: { left: "bend" },
+  stumble: { left: "bend", right: "bend" }, "middle-finger": { right: "bend" },
+  "evil-laugh": { left: "bend", right: "bend" }, "drink-coffee": { left: "bend" }, idea: { left: "bend" },
+  "celebrate-confetti": { left: "bend", right: "bend" }, "magic-wand": { left: "bend" },
+  scared: { left: "bend", right: "bend" },
+  frozen: { left: "bend", right: "bend" }, snow: { left: "bend", right: "bend" },
+  windy: { left: "bend", right: "bend" }, thunderstorm: { left: "bend", right: "bend" },
 };
 
 // Focal points are offsets within the eyes, not global screen coordinates.
@@ -87,13 +103,14 @@ class AuthoredAction extends RiviAction {
   sample({ time }: SampleContext): Pose {
     const t = Math.max(0, Math.min(1, time / this.duration));
     const [prepare, arrive, recover] = beats[this.id] ?? [0.16, 0.33, 0.78];
-    const timing = (offset: number, crossesBody = false) => {
+    const timing = (offset: number, crossesBody = false, raisesHand = false, reorients = false) => {
       const phase = Math.max(0, Math.min(1, t + offset));
       // Long reaches get enough travel time to remain readable and avoid whipping the IK chain.
-      const arrivalTime = crossesBody ? Math.min(recover - 0.12, Math.max(arrive, prepare + 0.6 / this.duration)) : arrive;
+      const arrivalTime = crossesBody || raisesHand
+        ? Math.min(recover - 0.12, Math.max(arrive, prepare + (crossesBody ? (reorients ? 0.9 : 0.7) : 0.5) / this.duration)) : arrive;
       const arrival = smooth((phase - prepare) / (arrivalTime - prepare));
       const releaseStart = crossesBody
-        ? Math.min(0.95, recover - offset, 1 - 0.6 / this.duration)
+        ? Math.min(0.95, recover - offset, 1 - 0.7 / this.duration)
         : Math.min(0.95, recover - offset);
       const exit = 1 - smooth((t - releaseStart) / (1 - releaseStart));
       const anticipation = smooth(phase / prepare) * (1 - arrival);
@@ -104,8 +121,9 @@ class AuthoredAction extends RiviAction {
     const face = timing(0.035);
     const body = timing(0);
     // Arms follow the body, with a small phase difference except for synchronized claps.
-    const left = timing(-0.025, (this.definition.pose.lx ?? 0) < -42);
-    const right = timing(this.id === "clap" ? -0.025 : -0.055, (this.definition.pose.rx ?? 0) > 42);
+    const style = armStyles[this.id];
+    const left = timing(-0.025, (this.definition.pose.lx ?? 0) < -42, (this.definition.pose.ly ?? 0) < -8, style?.left === "bend");
+    const right = timing(this.id === "clap" ? -0.025 : -0.055, (this.definition.pose.rx ?? 0) > 42, (this.definition.pose.ry ?? 0) < -8, style?.right === "bend");
     const value = (key: keyof Gesture, fallback = 0): number => {
       const current = key === "lx" || key === "ly" ? left : key === "rx" || key === "ry" ? right
         : key === "eye" || key === "squint" || key === "brow" || key === "smile" || key === "mouth" || key === "blush" ? face : body;
@@ -134,8 +152,22 @@ class AuthoredAction extends RiviAction {
       return 32 * Math.sin(Math.PI * progress);
     };
     // Pass around the shoulder instead of through it when reaching across the body.
-    const ly = value("ly") - arc(lx, this.definition.pose.lx);
-    const ry = value("ry") - arc(rx, this.definition.pose.rx);
+    const ly = value("ly") + ((this.definition.pose.ly ?? 0) > 12 ? 1 : -1) * arc(lx, this.definition.pose.lx);
+    const ry = value("ry") + ((this.definition.pose.ry ?? 0) > 12 ? 1 : -1) * arc(rx, this.definition.pose.rx);
+    // Gestures authored against the original outstretched pose retain their targets.
+    const raised = (x: number | undefined, y: number | undefined) => Math.abs(x ?? 0) > 30 || (y ?? 0) < -8;
+    const leftRaise = raised(this.definition.pose.lx, this.definition.pose.ly) ? left.energy : 0;
+    const rightRaise = raised(this.definition.pose.rx, this.definition.pose.ry) ? right.energy : 0;
+    const restRoot = armRest("left")[0]!;
+    const restX = REST_BODY.leftHandX - restRoot.x;
+    const restY = REST_BODY.leftHandY - restRoot.y;
+    const leftY = ly - restY * leftRaise;
+    const rightY = ry - restY * rightRaise;
+    let leftX = lx + (42 - restX) * leftRaise;
+    let rightX = rx - (42 - restX) * rightRaise;
+    // Guide crossing hands around the shoulder while they move between poses.
+    if ((this.definition.pose.lx ?? 0) < -42) leftX += 30 * Math.sin(Math.PI * left.energy);
+    if ((this.definition.pose.rx ?? 0) > 42) rightX -= 30 * Math.sin(Math.PI * right.energy);
     const maximumReach = value("reach", 1);
     // Stretch only the limb that needs to reach its target, retaining a slight IK bend.
     const reach = (x: number, y: number, offsetX: number) => {
@@ -155,9 +187,11 @@ class AuthoredAction extends RiviAction {
     });
     pose.body.set({ x: value("x") / 188, y: (value("y") - jumpLift) / 204, rotation: value("rotation"), scaleX: 1 / scaleY, scaleY });
     pose.face.set({ x: value("faceX") / 188, y: value("faceY") / 204, scaleX: value("faceScaleX", 1), scaleY: value("faceScaleY", 1), opacity: value("faceOpacity", 1) });
-    pose.hand("left").move(lx / 42, ly / 42); pose.hand("right").move(rx / 42, ry / 42);
+    pose.hand("left").move(leftX / 42, leftY / 42); pose.hand("right").move(rightX / 42, rightY / 42);
     pose.foot("left").set({ y: leftFootY / 30 }); pose.foot("right").set({ y: rightFootY / 30 });
-    pose.control("leftArm").set({ reach: reach(42 + lx, ly, lx) }); pose.control("rightArm").set({ reach: reach(-42 + rx, ry, rx) });
+    const bend = smooth((t - 0.08) / (this.definition.bendIn ?? 0.45)) * (1 - smooth((t - 0.62) / 0.38));
+    pose.control("leftArm").set({ reach: reach(restX + leftX, restY + leftY, leftX), bend: style?.left === "bend" ? bend : 0, straight: style?.left === "straight" ? left.energy : 0 });
+    pose.control("rightArm").set({ reach: reach(-restX + rightX, restY + rightY, rightX), bend: style?.right === "bend" ? bend : 0, straight: style?.right === "straight" ? right.energy : 0 });
     pose.eye("left").set(eye); pose.eye("right").set(eye);
     pose.brow("left").set({ raise: value("brow") }); pose.brow("right").set({ raise: value("brow") });
     pose.mouth.set({ smile: value("smile", 0.35), open: value("mouth") }); pose.control("cheeks").set({ blush: value("blush") });
@@ -417,14 +451,14 @@ const actions: readonly ActionDefinition[] = [
   { id: "love-struck", label: "Love-struck", category: "Expressions", duration: 2.6, pose: { y: -4, eye: 0.85, squint: 0.35, smile: 1, blush: 0.85, lx: -8, ly: -18, rx: 8, ry: -18 }, motion: { y: 2, rotation: 0.04 }, cycles: 2, visual: "heart" },
   { id: "sleepy", label: "Sleepy", category: "Expressions", duration: 3, pose: { y: 5, rotation: 0.09, eye: 0.2, brow: -0.2, mouth: 0.2, ly: 20, ry: 20 }, motion: { y: 1.5, rotation: 0.025 }, cycles: 1, visual: "sleep" },
   { id: "dizzy", label: "Dizzy", category: "Expressions", duration: 2.8, pose: { rotation: 0.12, eye: 0.55, mouth: 0.5, smile: 0, lx: -6, rx: 6 }, motion: { rotation: 0.14, x: 5 }, cycles: 3, visual: "stars" },
-  { id: "scared", label: "Scared", category: "Expressions", duration: 2.3, pose: { y: 6, scaleY: 0.94, eye: 1.3, brow: 1, mouth: 0.8, smile: 0, lx: -16, rx: 16, ly: 14, ry: 14 }, motion: { x: 2, rotation: 0.03 }, cycles: 6, visual: "sweat" },
+  { id: "scared", label: "Scared", category: "Expressions", duration: 2.3, pose: { y: 6, scaleY: 0.94, eye: 1.3, brow: 1, mouth: 0.8, smile: 0, lx: -65, rx: 65, ly: -70, ry: -70, reach: 2 }, motion: { x: 2, rotation: 0.03 }, cycles: 6, visual: "sweat" },
   { id: "nod", label: "Nod", category: "Conversation", duration: 1.7, pose: { smile: 0.7, ly: 8, ry: 8 }, motion: { y: 5, scaleY: 0.025 }, cycles: 2 },
   { id: "shake-head", label: "Shake head", category: "Conversation", duration: 1.7, pose: { smile: -0.2, brow: -0.2 }, motion: { rotation: 0.10, x: 3 }, cycles: 3 },
   { id: "shrug", label: "Shrug", category: "Conversation", duration: 2, pose: { y: -4, eye: 0.85, brow: 0.7, smile: 0.1, lx: -10, rx: 10, ly: -22, ry: -22 }, windup: { y: 3, ly: 8, ry: 8 } },
   { id: "clap", label: "Clap", category: "Conversation", duration: 2.3, pose: { eye: 0.85, smile: 0.9, lx: -110, ly: 6, rx: 110, ry: 6, reach: 2.5 }, motion: { lx: 15, rx: -15, y: 2 }, cycles: 4, visual: "spark" },
   { id: "cheer", label: "Cheer", category: "Conversation", duration: 2.1, pose: { y: -10, eye: 0.75, squint: 0.65, smile: 1, mouth: 0.55, lx: -8, rx: 8, ly: -32, ry: -32, reach: 1.35 }, windup: { y: 6, scaleY: 0.94 }, motion: { y: 4, rotation: 0.04 }, cycles: 3, visual: "spark" },
   { id: "facepalm", label: "Facepalm", category: "Conversation", duration: 2.2, pose: { y: 3, rotation: -0.08, eye: 0.55, brow: -0.5, smile: -0.4, rx: 80, ry: -98, reach: 2.5 }, windup: { rotation: 0.04 }, visual: "sweat" },
-  { id: "salute", label: "Salute", category: "Conversation", duration: 1.8, pose: { eye: 1.1, brow: 0.35, smile: 0.6, rx: 70, ry: -98, reach: 2.5 }, windup: { y: 2 } },
+  { id: "salute", label: "Salute", category: "Conversation", duration: 2.1, pose: { eye: 1.1, brow: 0.35, smile: 0.6, rx: 70, ry: -98, reach: 2.5 }, windup: { y: 2 } },
   { id: "beckon", label: "Beckon", category: "Conversation", duration: 2.2, pose: { rotation: 0.04, smile: 0.8, lx: -15, ly: -22, reach: 1.2 }, motion: { lx: 12, ly: 8 }, cycles: 3 },
   { id: "shush", label: "Shush", category: "Conversation", duration: 2.2, pose: { eye: 0.8, brow: -0.2, smile: 0, mouth: 0.24, rx: 95, ry: -55, reach: 2.5 }, visual: "bubble" },
   { id: "thumbs-up", label: "Thumbs up", category: "Conversation", duration: 1.8, pose: { smile: 0.9, eye: 0.8, lx: -12, ly: -30, reach: 1.3 }, prop: "thumb" },
@@ -438,7 +472,7 @@ const actions: readonly ActionDefinition[] = [
   { id: "stretch", label: "Stretch", category: "Comedy", duration: 2.7, pose: { y: -8, scaleY: 1.08, eye: 0.45, smile: 0.7, lx: -10, rx: 10, ly: -36, ry: -36, reach: 1.4 }, windup: { y: 4, scaleY: 0.95 } },
   { id: "stumble", label: "Stumble", category: "Comedy", duration: 2, pose: { x: 15, rotation: 0.2, eye: 1.3, mouth: 0.6, smile: 0, lx: -16, rx: 16, ly: -18, ry: -18, lf: -12 }, motion: { rotation: 0.08, x: 5, lf: 8 }, cycles: 2, visual: "stars" },
   { id: "dance", label: "Dance", category: "Comedy", duration: 3.4, pose: { smile: 1, squint: 0.4, lx: -8, rx: 8, ly: -22, ry: -22 }, motion: { x: 8, y: 5, rotation: 0.12, ly: 10, ry: -10, lf: -8, rf: 8 }, cycles: 4, visual: "music" },
-  { id: "drink-coffee", label: "Drink coffee", category: "Props", duration: 2.8, pose: { eye: 0.7, smile: 0.5, lx: -100, ly: -52, reach: 2.15 }, windup: { lx: -8, ly: 10 }, prop: "coffee" },
+  { id: "drink-coffee", label: "Drink coffee", category: "Props", duration: 3.1, pose: { eye: 0.7, smile: 0.5, lx: -100, ly: -52, reach: 2.15 }, windup: { lx: -8, ly: 10 }, prop: "coffee" },
   { id: "read-book", label: "Read book", category: "Props", duration: 3.2, pose: { eye: 0.8, brow: 0.3, lx: -80, ly: -15, rx: 80, ry: -15, reach: 1.65 }, motion: { y: 1, rotation: 0.015 }, cycles: 2, prop: "book", propX: -20 },
   { id: "write-notes", label: "Write notes", category: "Props", duration: 3, pose: { eye: 0.8, brow: 0.2, lx: -80, ly: -3, rx: 80, ry: -3, reach: 1.65 }, motion: { rx: 6, ry: 4 }, cycles: 4, prop: "pencil", propAnchor: "rightHand", prop2: "book", prop2Anchor: "leftHand", prop2X: -20 },
   { id: "idea", label: "Have an idea", category: "Props", duration: 2.3, pose: { y: -4, eye: 1.2, brow: 0.9, smile: 0.8, mouth: 0.25, lx: -10, ly: -28, reach: 1.3 }, windup: { eye: 0.65, brow: -0.3 }, visual: "bulb" },
@@ -452,7 +486,7 @@ const actions: readonly ActionDefinition[] = [
   { id: "dont-know", label: "I don't know", category: "Conversation", duration: 2.3, pose: { y: -3, rotation: -0.06, eye: 0.85, brow: 0.8, smile: 0.05, lx: -14, rx: 14, ly: -27, ry: -27, reach: 1.25 }, windup: { y: 3, ly: 8, ry: 8 } },
   { id: "middle-finger", label: "Fuck you", category: "Aggressive", duration: 2.5, pose: { rotation: 0.06, eye: 0.65, brow: -1, smile: -0.8, rx: 6, ry: -30, reach: 1.35 }, windup: { y: 3, ry: 10 }, prop: "middleFinger", propAnchor: "rightHand" },
   { id: "butt-clap", label: "Butt clap", category: "Comedy", duration: 2.8, pose: { y: 5, scaleY: 0.96, smile: 0.9, squint: 0.5, lx: -70, rx: 70, ly: 20, ry: 20, reach: 1.8 }, visual: "butt" },
-  { id: "knock-screen", label: "Knock on screen", category: "Conversation", duration: 2.7, pose: { rotation: -0.05, eye: 1.1, brow: 0.5, smile: 0.1, rx: 38, ry: -45, reach: 1.65 }, prop: "knock", propAnchor: "rightHand" },
+  { id: "knock-screen", label: "Knock on screen", category: "Conversation", duration: 3.15, pose: { rotation: -0.05, eye: 1.1, brow: 0.5, smile: 0.1, rx: 38, ry: -45, reach: 1.65 }, bendIn: 0.5, prop: "knock", propAnchor: "rightHand" },
   { id: "rage", label: "Rage", category: "Aggressive", duration: 2.5, pose: { y: 5, scaleY: 0.95, eye: 0.65, brow: -1.2, smile: -1, mouth: 0.55, lx: -20, rx: 20, ly: -12, ry: -12 }, visual: "anger" },
   { id: "raspberry", label: "Stick tongue out", category: "Comedy", duration: 2.3, pose: { rotation: -0.06, eye: 0.7, squint: 0.5, smile: 0.5, mouth: 0.45, lx: -14, rx: 14, ly: -14, ry: -14 }, visual: "tongue" },
   { id: "evil-laugh", label: "Evil laugh", category: "Aggressive", duration: 2.9, pose: { rotation: -0.06, eye: 0.6, brow: -0.8, smile: 0.9, mouth: 0.65, lx: -14, rx: 14, ly: -20, ry: -20 }, motion: { y: 2, rotation: 0.03 }, cycles: 3, visual: "spark" },
