@@ -69,6 +69,8 @@ Actions restore the last selected loop when complete. Calling `play` on the same
 
 Set an `Animation` subclass's `duration` to a positive number of seconds to make a custom one-shot; omit it for a loop or caller-controlled clip. `RiviAction` additionally defines `visuals(context)`, which returns typed `RiviVisual` descriptions. The `RiviView` renders these SVG visuals; hand-anchored props follow the solved hand even when an application sets an IK target. The `world` anchor keeps environmental effects fixed in character-space instead of following the body. Visuals fade out briefly on interruption and disappear when an action ends. Rivi's built-in actions may temporarily extend only the arm needed for a prop or gesture; direct hand targets keep normal reach limits. A Rivi action can include `grounding: { weight, left, right }` (0–1) in its semantic pose to control overall and individual foot contact. Omitted foot contacts default to 1; explicit foot targets still take priority.
 
+Rivi's SVG objects are also available as React components, such as `RiviUmbrella`, `RiviBook`, `RiviGift`, `RiviBulb`, `RiviRain`, and `RiviStorm`. Render them inside an `<svg>` and position them with an SVG transform. Animated objects accept `progress` from 0 to 1; `RiviStorm` also accepts `thunder`. Held-object origins are documented on the components. The built-in `RiviView` positions them automatically.
+
 ## Semantic elements
 
 A character's rig defines its supported elements and numeric properties. The rig ignores missing elements and properties; omitted properties use that character's rest values. This lets an animation address `tail` or `extraHand` without requiring every character to have them. Values must be finite.

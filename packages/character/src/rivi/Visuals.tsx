@@ -1,6 +1,8 @@
 import type { CharacterFrame } from "../frame.js";
 import type { RiviVisualKind } from "./actions.js";
 import { bodyTransform } from "./parts.js";
+import { RiviBook, RiviBulb, RiviCoffee, RiviGift, RiviHeadphones, RiviPencil, RiviPhone, RiviUmbrella, RiviWand } from "./Objects.js";
+import { RiviFrost, RiviHeat, RiviRain, RiviSnow, RiviStorm, RiviWind } from "./Weather.js";
 
 interface VisualsProps { frame: CharacterFrame; layer: "behind" | "underArms" | "front" | "top" }
 
@@ -52,18 +54,12 @@ function Art({ kind, progress }: { kind: RiviVisualKind; progress: number }) {
       {Array.from({ length: 16 }, (_, i) => <rect key={i} x={-145 + i * 19} y={-190 + (i * 37 % 85)} width="7" height="14" rx="2" fill={["#ff6d82", "#ffda68", "#68cfbb", "#b8a3ff"][i % 4]} transform={`rotate(${i * 31 + progress * 120} ${-145 + i * 19} ${-190 + (i * 37 % 85)})`} />)}
     </g>;
     case "music": return <g fill="#f6ce6d" fontSize="38" fontWeight="bold" transform={`translate(0 ${-progress * 24})`}><text x="104" y="-80">♪</text><text x="-132" y="-110">♫</text></g>;
-    case "bulb": return <g transform={`translate(-120 -125) scale(${0.9 + bob * 0.08})`} stroke={ink} strokeWidth="3" strokeLinejoin="round">
-      <path d="M -12 3 Q -23 -7 -16 -20 Q -10 -30 0 -30 Q 10 -30 16 -20 Q 23 -7 12 3 L 8 12 H -8Z" fill="#ffe47c" />
-      <path d="M -8 12 h 16 M -6 17 h 12" fill="none" stroke="#e5e0c5" strokeWidth="4" />
-      <path d="M -25 -31 l -5 -7 M 0 -38 v -9 M 25 -31 l 5 -7" stroke="#ffe47c" strokeWidth="4" strokeLinecap="round" />
-    </g>;
-    case "headphones": return <g><path d="M -87 -32 Q -103 -104 -50 -112 Q 0 -126 50 -112 Q 103 -104 87 -32" fill="none" stroke="#b7a4ff" strokeWidth="10" strokeLinecap="round" />
-      <rect x="-100" y="-49" width="17" height="34" rx="8" fill="#65c5bd" stroke={ink} strokeWidth="4" /><rect x="83" y="-49" width="17" height="34" rx="8" fill="#65c5bd" stroke={ink} strokeWidth="4" />
-      <g fill="#f6ce6d" fontSize="31" fontWeight="bold" transform={`translate(0 ${-progress * 20})`}><text x="115" y="-95">♪</text><text x="-135" y="-105">♫</text></g></g>;
+    case "bulb": return <RiviBulb progress={progress} />;
+    case "headphones": return <RiviHeadphones progress={progress} />;
     case "sneeze": return <g fill="#a2d9e6" transform={`translate(${-progress * 35} ${-progress * 12})`}><circle cx="-70" cy="20" r="7" /><circle cx="-90" cy="7" r="5" /><circle cx="-112" cy="28" r="4" /></g>;
     case "bubble": return <g fill="none" stroke="#a4e2ed" strokeWidth="4" transform={`translate(0 ${-progress * 25})`}><circle cx="-75" cy="4" r="10" /><circle cx="-95" cy="-18" r="6" /><circle cx="-108" cy="4" r="4" /></g>;
     case "sleep": return <g fill="#b9aeef" fontWeight="bold" transform={`translate(0 ${-progress * 22})`}><text x="100" y="-76" fontSize="28">z</text><text x="120" y="-107" fontSize="37">Z</text></g>;
-    case "rain": return <g stroke="#82caee" strokeWidth="4" strokeLinecap="round" transform={`translate(0 ${(progress * 90) % 30})`}>{Array.from({ length: 12 }, (_, i) => <path key={i} d={`M ${-140 + i * 25} ${-210 + i % 3 * 32} l -7 17`} />)}</g>;
+    case "rain": return <RiviRain progress={progress} />;
     case "middleFinger": return <g transform="translate(0 -11)" fill="#b5a9ef" stroke={ink} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round">
       <path d="M -15 12 v -20 q 0 -5 5 -5 q 4 0 4 5 v -27 q 0 -5 5 -5 t 5 5 v 22 q 2 -4 6 -3 q 4 0 4 5 v 23 q -4 8 -14 8 q -10 0 -15 -8Z" />
       <path d="M -6 -7 v 8 M 4 -10 v 11" fill="none" />
@@ -89,48 +85,19 @@ function Art({ kind, progress }: { kind: RiviVisualKind; progress: number }) {
       </g>;
     }
     case "tongue": return <g transform={`translate(0 38) rotate(${bob * 5})`}><path d="M -5 0 Q -6 11 0 12 Q 6 11 5 0Z" fill="#f482a1" stroke={ink} strokeWidth="2" /><path d="M 0 3 v 4" stroke="#c95678" strokeWidth="1" /></g>;
-    case "heat": return <g fill="none" strokeLinecap="round">
-      <g stroke="#ffb773" strokeWidth="5" opacity=".85" transform={`translate(0 ${-progress * 18})`}><path d="M -130 25 q -12 -12 0 -24 t 0 -24 t 0 -24" /><path d="M 130 15 q 12 -12 0 -24 t 0 -24 t 0 -24" /></g>
-      <path d="M 70 -147 a 19 19 0 1 0 38 0 a 19 19 0 1 0 -38 0 M 89 -180 v -9 M 116 -147 h 10 M 62 -147 h -10" stroke="#ffce63" strokeWidth="6" />
-    </g>;
-    case "frost": return <g fill="#b6edff" stroke="#81cce6" strokeWidth="3" strokeLinejoin="round">
-      <path d="M -91 -92 l 13 4 5 25 8 -18 9 2 7 16 8 -18 10 1 4 18 10 -17 11 1 5 20 8 -18 10 1 5 19 10 -20 12 3 7 18 10 -17 10 5 -3 22 -188 -4Z" opacity=".9" />
-      <path d="M -125 -40 v 24 M -137 -28 h 24 M -133 -36 l 16 16 M -117 -36 l -16 16 M 125 16 v 24 M 113 28 h 24 M 117 20 l 16 16 M 133 20 l -16 16" fill="none" strokeLinecap="round" />
-    </g>;
-    case "rainstorm":
-    case "thunder": {
-      const flash = kind === "thunder" && progress > .32 && progress < .46;
-      return <g><path d="M -105 -137 Q -132 -140 -126 -164 Q -121 -180 -101 -179 Q -91 -207 -61 -198 Q -42 -221 -15 -198 Q 12 -211 29 -190 Q 62 -198 72 -174 Q 101 -177 104 -157 Q 106 -139 84 -137Z" fill="#66647f" stroke={ink} strokeWidth="5" />
-        {Array.from({ length: 12 }, (_, i) => { const y = -125 + ((progress * 330 + i * 43) % 260); return <path key={i} d={`M ${-155 + i * 28} ${y} l -7 18`} stroke="#82caee" strokeWidth="4" strokeLinecap="round" />; })}
-        {flash ? <path d="M 35 -155 l -23 43 h 17 l -10 41 40 -53 h -20 l 16 -31Z" fill="#ffe47c" stroke="#f9c94f" strokeWidth="3" /> : null}
-      </g>;
-    }
-    case "snow": return <g fill="#edfaff">{Array.from({ length: 18 }, (_, i) => {
-      const x = -165 + i * 19 + Math.sin(progress * 12 + i) * 10;
-      const y = -220 + ((progress * 210 + i * 37) % 340);
-      return <circle key={i} cx={x} cy={y} r={3 + i % 3} opacity={0.7 + i % 3 * .1} />;
-    })}</g>;
-    case "wind": return <g fill="none" stroke="#b9e1ef" strokeWidth="5" strokeLinecap="round" transform={`translate(${Math.sin(progress * 12) * 12} 0)`}>
-      <path d="M 45 -112 h 80 q 22 0 20 -15 q -2 -13 -18 -10" /><path d="M -170 -63 h 100 M 90 -30 h 75 q 18 0 17 14" /><path d="M -160 40 h 70 M 98 68 h 65" />
-      <path d="M 120 -80 q 12 -15 24 0 q -12 15 -24 0Z" fill="#c6df89" stroke="#94b77a" strokeWidth="3" />
-    </g>;
-    case "coffee": return <g transform="translate(0 -18)" stroke={ink} strokeWidth="4" strokeLinejoin="round"><path d="M -17 -10 h 34 l -3 24 h -28Z" fill="#f5d9aa" /><path d="M 17 -6 Q 29 -7 25 4 Q 22 9 16 8" fill="none" /><path d="M -5 -17 q -6 -7 0 -12 M 7 -17 q 6 -7 0 -12" fill="none" stroke="#e8e4dc" strokeWidth="3" /></g>;
-    case "book": return <g transform="translate(-12 -18)" stroke={ink} strokeWidth="4" strokeLinejoin="round"><path d="M 0 -14 Q -15 -22 -32 -17 v 27 Q -14 5 0 14 Q 14 5 32 10 v -27 Q 15 -22 0 -14Z" fill="#f5dbab" /><path d="M 0 -14 v 28 M -24 -9 l 14 2 M 9 -7 l 14 -2" fill="none" strokeWidth="2" /></g>;
-    case "pencil": return <g transform="rotate(-40)" stroke={ink} strokeWidth="3"><path d="M -4 -34 h 8 v 34 l -4 8 -4 -8Z" fill="#ffd666" /><path d="M -4 -27 h 8" fill="none" /></g>;
-    case "gift": {
-      const open = Math.max(0, Math.min(1, (progress - 0.35) / 0.22));
-      return <g transform="translate(-6 -16)" stroke={ink} strokeWidth="4" strokeLinejoin="round">
-        <rect x="-22" y="-12" width="44" height="32" rx="3" fill="#ed87a5" />
-        <path d="M 0 -12 v 32" fill="none" stroke="#ffe69b" strokeWidth="5" />
-        <g transform={`translate(${open * 12} ${-open * 17}) rotate(${open * 18})`}>
-          <path d="M -25 -12 h 50 v -8 h -50Z" fill="#f2aec1" />
-          <path d="M -8 -20 C -26 -40 1 -40 0 -20 C 2 -40 26 -40 8 -20" fill="none" stroke="#ffe69b" strokeWidth="5" />
-        </g>
-      </g>;
-    }
-    case "wand": return <g transform="rotate(-30)" stroke={ink} strokeWidth="4" strokeLinecap="round"><path d="M 0 0 v -48" /><path d="M 0 -65 l 5 10 11 1 -8 7 2 11 -10 -5 -10 5 2 -11 -8 -7 11 -1Z" fill="#ffe070" /></g>;
-    case "umbrella": return <g stroke={ink} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M 0 0 v -185" /><path d="M -115 -175 Q 0 -260 115 -175 Q 86 -190 58 -175 Q 29 -190 0 -175 Q -29 -190 -58 -175 Q -86 -190 -115 -175Z" fill="#e88ba6" /><path d="M 0 0 q 0 14 11 8" fill="none" /></g>;
-    case "phone": return <g transform="translate(0 -15) rotate(-15)" stroke={ink} strokeWidth="4"><rect x="-10" y="-22" width="20" height="39" rx="4" fill="#65c5bd" /><path d="M -4 9 h 8" /></g>;
+    case "heat": return <RiviHeat progress={progress} />;
+    case "frost": return <RiviFrost />;
+    case "rainstorm": return <RiviStorm progress={progress} />;
+    case "thunder": return <RiviStorm progress={progress} thunder />;
+    case "snow": return <RiviSnow progress={progress} />;
+    case "wind": return <RiviWind progress={progress} />;
+    case "coffee": return <RiviCoffee />;
+    case "book": return <RiviBook />;
+    case "pencil": return <RiviPencil />;
+    case "gift": return <RiviGift progress={progress} />;
+    case "wand": return <RiviWand />;
+    case "umbrella": return <RiviUmbrella />;
+    case "phone": return <RiviPhone />;
     case "thumb": return <path d="M -12 7 v -18 h 9 l 4 -14 q 3 -6 7 -3 l -1 13 h 8 q 6 0 4 6 l -5 16Z" fill="#f3c6a2" stroke={ink} strokeWidth="4" strokeLinejoin="round" />;
   }
 }

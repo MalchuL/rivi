@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Animation, RIVI_ACTIONS, RIVI_STATES, Rivi, RiviView, type SampleContext, type SemanticPose } from "../src/index";
+import { Animation, RIVI_ACTIONS, RIVI_STATES, Rivi, RiviGift, RiviSnow, RiviStorm, RiviUmbrella, RiviView, type SampleContext, type SemanticPose } from "../src/index";
 
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
 describe("Rivi action catalog", () => {
+  it("exposes reusable SVG objects with their own animation state", () => {
+    expect(renderToStaticMarkup(createElement(RiviUmbrella))).toContain('data-object="umbrella"');
+    const closed = renderToStaticMarkup(createElement(RiviGift, { progress: 0 }));
+    const open = renderToStaticMarkup(createElement(RiviGift, { progress: 0.7 }));
+    expect(closed).not.toEqual(open);
+    expect(renderToStaticMarkup(createElement(RiviSnow, { progress: 0.2 }))).toContain('data-object="snow"');
+    const rain = renderToStaticMarkup(createElement(RiviStorm, { progress: 0.4 }));
+    const thunder = renderToStaticMarkup(createElement(RiviStorm, { progress: 0.4, thunder: true }));
+    expect(rain).toContain('data-object="rainstorm"');
+    expect(thunder).toContain('data-object="thunderstorm"');
+    expect(thunder).toContain("#ffe47c");
+  });
+
   it("exposes the full catalog of distinct motions and every action produces finite poses and visuals", () => {
     const rivi = new Rivi();
     const catalog = rivi.getAnimations();
