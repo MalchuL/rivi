@@ -45,10 +45,12 @@ export function RiviView({ character, className }: RiviViewProps) {
             <BellyPlate />
           )}
         </g>
+        <Visuals frame={frame} layer="underArms" />
         <Arm limb={frame.rightArm} side="right" />
         <Arm limb={frame.leftArm} side="left" />
         <Visuals frame={frame} layer="front" />
         <SpeechBubble bubble={frame.bubble} />
+        <Visuals frame={frame} layer="top" />
       </svg>
       {frame.censor.visible ? <div data-part="censor" style={censorStyle(frame.censor.attach)} /> : null}
     </div>

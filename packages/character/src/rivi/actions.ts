@@ -3,7 +3,7 @@ import { Animation, type SemanticPose } from "../semantic.js";
 import type { SampleContext } from "../channels.js";
 
 export type RiviVisualKind = "gas" | "angryGas" | "tear" | "anger" | "heart" | "stars" | "sweat" | "spark" | "confetti" | "music" | "coffee" | "book" | "pencil" | "gift" | "wand" | "umbrella" | "rain" | "phone" | "sneeze" | "bubble" | "sleep" | "thumb" | "bulb" | "headphones" | "middleFinger" | "butt" | "knock" | "tongue" | "heat" | "frost" | "rainstorm" | "snow" | "wind" | "thunder";
-export type RiviVisualAnchor = "body" | "leftHand" | "rightHand";
+export type RiviVisualAnchor = "body" | "leftHand" | "rightHand" | "world";
 export interface RiviVisual {
   readonly kind: RiviVisualKind;
   readonly anchor: RiviVisualAnchor;
@@ -29,7 +29,7 @@ interface ActionDefinition {
   readonly motion?: Gesture; readonly cycles?: number;
   readonly visual?: RiviVisualKind; readonly prop?: RiviVisualKind;
   readonly propAnchor?: RiviVisualAnchor; readonly propX?: number; readonly propY?: number;
-  readonly prop2?: RiviVisualKind; readonly prop2X?: number; readonly prop2Y?: number;
+  readonly prop2?: RiviVisualKind; readonly prop2Anchor?: RiviVisualAnchor; readonly prop2X?: number; readonly prop2Y?: number;
 }
 
 // Each action has its own preparation, arrival and recovery beats in normalized clip time.
@@ -172,7 +172,8 @@ class AuthoredAction extends RiviAction {
         || this.definition.visual === "sneeze" || this.definition.visual === "confetti" || this.definition.visual === "bulb";
       const start = impact ? arrive : prepare * 0.65;
       const opacity = smooth((t - start) / 0.07) * (1 - smooth((t - recover) / (1 - recover)));
-      if (opacity > 0) visuals.push({ kind: this.definition.visual, anchor: "body", x: 0, y: 0, scale: 1, rotation: 0, opacity,
+      const weather = ["rain", "rainstorm", "snow", "wind", "thunder", "heat"].includes(this.definition.visual);
+      if (opacity > 0) visuals.push({ kind: this.definition.visual, anchor: weather ? "world" : "body", x: 0, y: 0, scale: 1, rotation: 0, opacity,
         progress: this.definition.visual === "butt" ? t : Math.max(0, Math.min(1, (t - start) / (1 - start))) });
     }
     const propOpacity = smooth((t - 0.05) / 0.1) * (1 - smooth((t - recover) / (1 - recover)));
@@ -182,7 +183,7 @@ class AuthoredAction extends RiviAction {
       const rotation = this.id === "drink-coffee" ? -25 * sip : this.id === "magic-wand" ? 15 * flourish : 0;
       visuals.push({ kind: this.definition.prop, anchor: this.definition.propAnchor ?? "leftHand", x: this.definition.propX ?? 0, y: this.definition.propY ?? 0, scale: 1, rotation, opacity: propOpacity, progress: t });
     }
-    if (propOpacity > 0 && this.definition.prop2) visuals.push({ kind: this.definition.prop2, anchor: "body", x: this.definition.prop2X ?? 0, y: this.definition.prop2Y ?? 0, scale: 1, rotation: 0, opacity: propOpacity, progress: t });
+    if (propOpacity > 0 && this.definition.prop2) visuals.push({ kind: this.definition.prop2, anchor: this.definition.prop2Anchor ?? "body", x: this.definition.prop2X ?? 0, y: this.definition.prop2Y ?? 0, scale: 1, rotation: 0, opacity: propOpacity, progress: t });
     return visuals;
   }
 }
@@ -438,11 +439,11 @@ const actions: readonly ActionDefinition[] = [
   { id: "stumble", label: "Stumble", category: "Comedy", duration: 2, pose: { x: 15, rotation: 0.2, eye: 1.3, mouth: 0.6, smile: 0, lx: -16, rx: 16, ly: -18, ry: -18, lf: -12 }, motion: { rotation: 0.08, x: 5, lf: 8 }, cycles: 2, visual: "stars" },
   { id: "dance", label: "Dance", category: "Comedy", duration: 3.4, pose: { smile: 1, squint: 0.4, lx: -8, rx: 8, ly: -22, ry: -22 }, motion: { x: 8, y: 5, rotation: 0.12, ly: 10, ry: -10, lf: -8, rf: 8 }, cycles: 4, visual: "music" },
   { id: "drink-coffee", label: "Drink coffee", category: "Props", duration: 2.8, pose: { eye: 0.7, smile: 0.5, lx: -100, ly: -52, reach: 2.15 }, windup: { lx: -8, ly: 10 }, prop: "coffee" },
-  { id: "read-book", label: "Read book", category: "Props", duration: 3.2, pose: { eye: 0.8, brow: 0.3, lx: -80, ly: -15, rx: 80, ry: -15, reach: 1.65 }, motion: { y: 1, rotation: 0.015 }, cycles: 2, prop: "book", propX: -32 },
-  { id: "write-notes", label: "Write notes", category: "Props", duration: 3, pose: { eye: 0.8, brow: 0.2, rx: 80, ry: -3, reach: 1.5 }, motion: { rx: 6, ry: 4 }, cycles: 4, prop: "pencil", propAnchor: "rightHand", prop2: "book", prop2X: 10, prop2Y: 105 },
+  { id: "read-book", label: "Read book", category: "Props", duration: 3.2, pose: { eye: 0.8, brow: 0.3, lx: -80, ly: -15, rx: 80, ry: -15, reach: 1.65 }, motion: { y: 1, rotation: 0.015 }, cycles: 2, prop: "book", propX: -20 },
+  { id: "write-notes", label: "Write notes", category: "Props", duration: 3, pose: { eye: 0.8, brow: 0.2, lx: -80, ly: -3, rx: 80, ry: -3, reach: 1.65 }, motion: { rx: 6, ry: 4 }, cycles: 4, prop: "pencil", propAnchor: "rightHand", prop2: "book", prop2Anchor: "leftHand", prop2X: -20 },
   { id: "idea", label: "Have an idea", category: "Props", duration: 2.3, pose: { y: -4, eye: 1.2, brow: 0.9, smile: 0.8, mouth: 0.25, lx: -10, ly: -28, reach: 1.3 }, windup: { eye: 0.65, brow: -0.3 }, visual: "bulb" },
   { id: "celebrate-confetti", label: "Confetti celebration", category: "Props", duration: 3, pose: { y: -8, smile: 1, squint: 0.65, mouth: 0.5, lx: -10, rx: 10, ly: -32, ry: -32, reach: 1.35 }, motion: { y: 5, rotation: 0.07 }, cycles: 3, visual: "confetti" },
-  { id: "open-gift", label: "Open gift", category: "Props", duration: 3, pose: { eye: 1.2, brow: 0.8, smile: 1, mouth: 0.3, lx: -80, ly: -6, rx: 80, ry: -6, reach: 1.65 }, motion: { ly: -9, y: -2 }, cycles: 1, prop: "gift", visual: "spark", propX: -32 },
+  { id: "open-gift", label: "Open gift", category: "Props", duration: 3, pose: { eye: 1.2, brow: 0.8, smile: 1, mouth: 0.3, lx: -80, ly: -6, rx: 80, ry: -6, reach: 1.65 }, motion: { ly: -9, y: -2 }, cycles: 1, prop: "gift", visual: "spark", propX: -16 },
   { id: "listen-music", label: "Listen to music", category: "Props", duration: 3.4, pose: { eye: 0.6, squint: 0.5, smile: 0.9, ly: 8, ry: 8 }, motion: { rotation: 0.1, y: 3, lx: 5, rx: -5 }, cycles: 3, visual: "headphones" },
   { id: "magic-wand", label: "Magic wand", category: "Props", duration: 2.7, pose: { eye: 1.1, brow: 0.6, smile: 0.85, lx: -15, ly: -28, reach: 1.35 }, motion: { lx: 12, ly: -10, rotation: 0.03 }, cycles: 2, prop: "wand", visual: "spark" },
   { id: "umbrella-rain", label: "Umbrella in rain", category: "Props", duration: 3.4, pose: { eye: 0.75, brow: 0.25, smile: 0.2, lx: -110, ly: -25, reach: 2 }, motion: { x: 2, rotation: 0.02 }, cycles: 2, prop: "umbrella", visual: "rain" },
@@ -455,7 +456,7 @@ const actions: readonly ActionDefinition[] = [
   { id: "rage", label: "Rage", category: "Aggressive", duration: 2.5, pose: { y: 5, scaleY: 0.95, eye: 0.65, brow: -1.2, smile: -1, mouth: 0.55, lx: -20, rx: 20, ly: -12, ry: -12 }, visual: "anger" },
   { id: "raspberry", label: "Stick tongue out", category: "Comedy", duration: 2.3, pose: { rotation: -0.06, eye: 0.7, squint: 0.5, smile: 0.5, mouth: 0.45, lx: -14, rx: 14, ly: -14, ry: -14 }, visual: "tongue" },
   { id: "evil-laugh", label: "Evil laugh", category: "Aggressive", duration: 2.9, pose: { rotation: -0.06, eye: 0.6, brow: -0.8, smile: 0.9, mouth: 0.65, lx: -14, rx: 14, ly: -20, ry: -20 }, motion: { y: 2, rotation: 0.03 }, cycles: 3, visual: "spark" },
-  { id: "heat", label: "Too hot", category: "Weather", duration: 3.4, pose: { y: 7, rotation: 0.09, scaleY: 0.96, eye: 0.5, brow: -0.4, smile: -0.4, mouth: 0.4, ly: 20, ry: 20 }, visual: "heat" },
+  { id: "heat", label: "Too hot", category: "Weather", duration: 3.4, pose: { y: 7, rotation: 0.09, scaleY: 0.96, eye: 0.5, brow: -0.4, smile: -0.4, mouth: 0.4, ly: 20, ry: 20 }, visual: "heat", prop2: "sweat" },
   { id: "frozen", label: "Frozen", category: "Weather", duration: 3.4, pose: { y: 5, scaleY: 0.96, eye: 0.6, brow: 0.5, smile: -0.55, lx: -22, rx: 22, ly: -12, ry: -12 }, motion: { x: 1.5 }, cycles: 5, visual: "frost" },
   { id: "rainy", label: "Caught in rain", category: "Weather", duration: 3.4, pose: { y: 5, rotation: -0.05, eye: 0.7, brow: -0.35, smile: -0.55, ly: 18, ry: 18 }, visual: "rainstorm" },
   { id: "snow", label: "Snowfall", category: "Weather", duration: 3.6, pose: { eye: 0.9, brow: 0.5, smile: 0.8, lx: -12, rx: 12, ly: -22, ry: -22 }, visual: "snow" },

@@ -2,18 +2,19 @@ import type { CharacterFrame } from "../frame.js";
 import type { RiviVisualKind } from "./actions.js";
 import { bodyTransform } from "./parts.js";
 
-interface VisualsProps { frame: CharacterFrame; layer: "behind" | "front" }
+interface VisualsProps { frame: CharacterFrame; layer: "behind" | "underArms" | "front" | "top" }
 
 export function Visuals({ frame, layer }: VisualsProps) {
   return <g data-part="visuals" aria-hidden="true" pointerEvents="none">
     {frame.visuals.filter((visual) => {
-      const behind = visual.kind === "gas" || visual.kind === "angryGas" || visual.kind === "confetti" || visual.kind === "rain" || visual.kind === "umbrella" || visual.kind === "rainstorm" || visual.kind === "snow" || visual.kind === "wind" || visual.kind === "thunder";
-      return layer === "behind" ? behind : !behind;
+      const behind = visual.kind === "gas" || visual.kind === "angryGas" || visual.kind === "confetti" || visual.kind === "rain" || visual.kind === "rainstorm" || visual.kind === "snow" || visual.kind === "wind" || visual.kind === "thunder";
+      return layer === "behind" ? behind : layer === "underArms" ? visual.kind === "butt"
+        : layer === "top" ? visual.kind === "umbrella" : !behind && visual.kind !== "butt" && visual.kind !== "umbrella";
     }).map((visual, index) => {
       const anchor = visual.anchor === "leftHand" ? frame.leftArm.end : frame.rightArm.end;
       const faceEffect = visual.kind === "tear" || visual.kind === "tongue" || visual.kind === "bubble" || visual.kind === "sneeze";
       const faceOffset = faceEffect ? ` translate(${frame.face.offset?.x ?? 0} ${frame.face.offset?.y ?? 0}) scale(${frame.face.scale?.x ?? 1} ${frame.face.scale?.y ?? 1})` : "";
-      const transform = visual.anchor === "body" ? bodyTransform(frame.body) + faceOffset : `translate(${anchor.x} ${anchor.y})`;
+      const transform = visual.anchor === "world" ? "" : visual.anchor === "body" ? bodyTransform(frame.body) + faceOffset : `translate(${anchor.x} ${anchor.y})`;
       return <g key={`${visual.kind}-${index}`} data-effect={visual.kind} transform={transform} opacity={visual.opacity * (visual.anchor === "body" && faceEffect ? frame.face.opacity ?? 1 : 1)}>
         <g transform={`translate(${visual.x} ${visual.y}) rotate(${visual.rotation}) scale(${visual.scale})`}>
           <Art kind={visual.kind} progress={visual.progress} />
@@ -90,7 +91,6 @@ function Art({ kind, progress }: { kind: RiviVisualKind; progress: number }) {
     case "tongue": return <g transform={`translate(0 38) rotate(${bob * 5})`}><path d="M -5 0 Q -6 11 0 12 Q 6 11 5 0Z" fill="#f482a1" stroke={ink} strokeWidth="2" /><path d="M 0 3 v 4" stroke="#c95678" strokeWidth="1" /></g>;
     case "heat": return <g fill="none" strokeLinecap="round">
       <g stroke="#ffb773" strokeWidth="5" opacity=".85" transform={`translate(0 ${-progress * 18})`}><path d="M -130 25 q -12 -12 0 -24 t 0 -24 t 0 -24" /><path d="M 130 15 q 12 -12 0 -24 t 0 -24 t 0 -24" /></g>
-      <path d="M -105 -65 Q -120 -42 -105 -37 Q -90 -42 -105 -65Z" fill="#72ceeb" stroke={ink} strokeWidth="3" />
       <path d="M 70 -147 a 19 19 0 1 0 38 0 a 19 19 0 1 0 -38 0 M 89 -180 v -9 M 116 -147 h 10 M 62 -147 h -10" stroke="#ffce63" strokeWidth="6" />
     </g>;
     case "frost": return <g fill="#b6edff" stroke="#81cce6" strokeWidth="3" strokeLinejoin="round">

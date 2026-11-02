@@ -214,6 +214,15 @@ describe("Rivi action catalog", () => {
     expect(positionAt(0.9)).toBeGreaterThan(20);
   });
 
+  it("draws the butt over the body and under both arms", () => {
+    const rivi = new Rivi(); rivi.play("butt-clap"); rivi.tick(1.4);
+    const html = renderToStaticMarkup(createElement(RiviView, { character: rivi }));
+    const butt = html.indexOf('data-effect="butt"');
+    expect(butt).toBeGreaterThan(html.indexOf('data-part="torso"'));
+    expect(butt).toBeLessThan(html.indexOf('data-part="left-arm"'));
+    expect(butt).toBeLessThan(html.indexOf('data-part="right-arm"'));
+  });
+
   it("plants feet for grounded action poses while preserving explicit foot targets", () => {
     const rivi = new Rivi();
     rivi.play("angry"); rivi.tick(0.8);
@@ -256,6 +265,33 @@ describe("Rivi action catalog", () => {
     const frame = driven.getFrame();
     expect(frame.visuals.find((visual) => visual.kind === "coffee")?.anchor).toBe("leftHand");
     expect(distance(frame.leftArm.root, frame.leftArm.end)).toBeLessThanOrEqual(43);
+  });
+
+  it("attaches the book and gift to the holding hand, including while writing", () => {
+    for (const [id, kind, offset] of [["read-book", "book", -20], ["open-gift", "gift", -16], ["write-notes", "book", -20]] as const) {
+      const rivi = new Rivi(); rivi.play(id); rivi.setHandTarget("left", { x: 105, y: 65 }); rivi.tick(1);
+      const frame = rivi.getFrame();
+      const prop = frame.visuals.find((visual) => visual.kind === kind)!;
+      expect(prop.anchor, id).toBe("leftHand");
+      expect(prop.x, id).toBe(offset);
+      const html = renderToStaticMarkup(createElement(RiviView, { character: rivi }));
+      expect(html).toContain(`data-effect="${kind}" transform="translate(${frame.leftArm.end.x} ${frame.leftArm.end.y})"`);
+      if (id === "write-notes") expect(frame.visuals.find((visual) => visual.kind === "pencil")?.anchor).toBe("rightHand");
+    }
+  });
+
+  it("renders the umbrella above the character and keeps weather independent of body motion", () => {
+    for (const [id, kind] of [["umbrella-rain", "rain"], ["rainy", "rainstorm"], ["snow", "snow"], ["windy", "wind"], ["thunderstorm", "thunder"], ["heat", "heat"]] as const) {
+      const rivi = new Rivi(); rivi.play(id); rivi.tick(1.2);
+      const frame = rivi.getFrame();
+      expect(frame.visuals.find((visual) => visual.kind === kind)?.anchor, id).toBe("world");
+      const html = renderToStaticMarkup(createElement(RiviView, { character: rivi }));
+      expect(html, id).toContain(`data-effect="${kind}" transform=""`);
+      if (id === "umbrella-rain") {
+        expect(html.indexOf('data-effect="umbrella"')).toBeGreaterThan(html.indexOf('data-part="left-arm"'));
+        expect(frame.visuals.find((visual) => visual.kind === "umbrella")?.anchor).toBe("leftHand");
+      }
+    }
   });
 
   it("allows applications to register one-shot clips and rejects invalid durations", () => {
