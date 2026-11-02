@@ -19,28 +19,35 @@ The view subscribes and drives the character's clock; multiple mounted views of 
 
 ## Register animations and emotions
 
-Subclass `Animation` or `Emotion` and return only the elements you want to change:
+Subclass `Animation` or `Emotion` and return an isolated `Pose`. Controls absent from a character are ignored:
 
 ```ts
-import { Animation, Character, Emotion, Pip, Rivi, type SampleContext, type SemanticPose } from "rivi";
+import { Animation, Character, Emotion, KeyframeTrack, Pip, Pose, Rivi, type SampleContext } from "rivi";
 
 class Greeting extends Animation {
   readonly id = "greeting";
   readonly label = "Greeting";
-  sample({ time }: SampleContext): SemanticPose {
-    return {
-      leftHand: { y: -10 - Math.sin(time * 5) * 6 },
-      tail: { angle: Math.sin(time * 5) * 20 },
-    };
+  private readonly wave = new KeyframeTrack([
+    { time: 0, value: 0 }, { time: 0.4, value: -0.4 }, { time: 0.8, value: 0 },
+  ], true);
+  sample({ time }: SampleContext): Pose {
+    const pose = new Pose();
+    pose.hand("left").set({ y: this.wave.sample(time) });
+    pose.control("tail").set({ angle: Math.sin(time * 5) * 20 });
+    return pose;
   }
 }
 class Cheerful extends Emotion {
   readonly id = "cheerful";
   readonly label = "Cheerful";
-  sample(): SemanticPose { return { mouth: { smile: 0.9 }, leftEye: { open: 0.7 } }; }
+  sample(): Pose {
+    const pose = new Pose();
+    pose.mouth.set({ smile: 0.9 });
+    pose.eye("left").set({ open: 0.7 });
+    return pose;
+  }
 }
 
-// Shared clips are available to existing and future characters.
 Character.registerAnimation(new Greeting());
 Character.registerEmotion(new Cheerful());
 const rivi = new Rivi();
@@ -49,6 +56,8 @@ rivi.play("greeting");
 pip.play("greeting"); // Pip wags its tail; Rivi ignores the unsupported tail.
 rivi.express("cheerful");
 ```
+
+`Pose.hand(side)`, `foot(side)`, `eye(side)`, `brow(side)`, `body`, `face`, `mouth`, and `control(name)` provide animation-facing objects. `set()` writes only the named properties, and `move(x, y)` sets a position. Hand and foot x/y offsets are fractions of the corresponding rest limb length; body and face x/y use body width and height. Other properties retain their normal units. `KeyframeTrack` takes times in seconds and optional easing functions on the starting key of each segment; its optional second argument enables looping.
 
 `character.registerAnimation(clip)` and `registerEmotion(clip)` register on one instance. Instance clips override shared clips with the same ID; shared clips override character built-ins. Duplicate IDs within one catalog and unknown IDs throw. `getAnimations()` and `getEmotions()` list the currently available IDs and labels. To switch to a newly registered override of the current clip, call `play` or `express` again.
 
@@ -67,13 +76,15 @@ rivi.play("snow");       // Plays a weather reaction with falling snow.
 
 Actions restore the last selected loop when complete. Calling `play` on the same action restarts it; selecting another action interrupts it, and selecting a loop replaces the return destination. Large `tick()` calls carry remaining time into the restored loop. The caller-selected emotion remains unchanged: Rivi's actions temporarily override the facial properties they animate, then return to that emotion.
 
-Set an `Animation` subclass's `duration` to a positive number of seconds to make a custom one-shot; omit it for a loop or caller-controlled clip. `RiviAction` additionally defines `visuals(context)`, which returns typed `RiviVisual` descriptions. The `RiviView` renders these SVG visuals; hand-anchored props follow the solved hand even when an application sets an IK target. The `world` anchor keeps environmental effects fixed in character-space instead of following the body. Visuals fade out briefly on interruption and disappear when an action ends. Rivi's built-in actions may temporarily extend only the arm needed for a prop or gesture; direct hand targets keep normal reach limits. A Rivi action can include `grounding: { weight, left, right }` (0–1) in its semantic pose to control overall and individual foot contact. Omitted foot contacts default to 1; explicit foot targets still take priority.
+Set an `Animation` subclass's `duration` to a positive number of seconds to make a custom one-shot; omit it for a loop or caller-controlled clip. `RiviAction` additionally defines `visuals(context)`, which returns typed `RiviVisual` descriptions. The `RiviView` renders these SVG visuals; hand-anchored props follow the solved hand even when an application sets an IK target. The `world` anchor keeps environmental effects fixed in character-space instead of following the body. Visuals fade out briefly on interruption and disappear when an action ends. Rivi's built-in actions may temporarily extend only the arm needed for a prop or gesture; direct hand targets keep normal reach limits. A Rivi action can call `pose.control("grounding").set({ weight, left, right })` (0–1) to control overall and individual foot contact. Omitted foot contacts default to 1; explicit foot targets still take priority.
 
 Rivi's SVG objects are also available as React components, such as `RiviUmbrella`, `RiviBook`, `RiviGift`, `RiviBulb`, `RiviRain`, and `RiviStorm`. Render them inside an `<svg>` and position them with an SVG transform. Animated objects accept `progress` from 0 to 1; `RiviStorm` also accepts `thunder`. Held-object origins are documented on the components. The built-in `RiviView` positions them automatically.
 
-## Semantic elements
+## Rig controls
 
-A character's rig defines its supported elements and numeric properties. The rig ignores missing elements and properties; omitted properties use that character's rest values. This lets an animation address `tail` or `extraHand` without requiring every character to have them. Values must be finite.
+A character owns a `rig` of named control objects. Retrieve one with `rig.get(name)`, `rig.limb(name)`, `rig.hand(side)`, `rig.foot(side)`, `rig.eye(side)`, `rig.brow(side)`, `rig.body`, `rig.face`, or `rig.mouth`. `control.set(values)` temporarily overrides animated properties using the same relative units as `Pose`; `control.clear()` releases those overrides. `control.getValue()` samples the current values in local character units. For interactive targets use `hand.setTarget(point)` or `foot.setTarget(point)`, `setPole(point)`, and, for hands, `setDirection(vector)`. Targets and poles are character-space points; `null` releases them. `getPosition()` returns the solved endpoint. Targets ease in and out and take priority over animation.
+
+A rig ignores missing controls and properties in animation poses; omitted properties use the character's rest values. Values must be finite. An explicit live `control.set()` rejects unknown properties.
 
 Rivi and Pip both support:
 
@@ -82,14 +93,27 @@ Rivi and Pip both support:
 - `leftEye`, `rightEye`: `open` (0 closed, 1 open); Rivi also supports `scaleX`, `scaleY`, `lookX`, `lookY`, and `squint`.
 - `leftBrow`, `rightBrow`: `raise`; `mouth`: `smile`, `open`, `width`.
 
-Rivi additionally supports `leftFoot` and `rightFoot` offsets, `face.x`, `face.y`, `face.scaleX`, `face.scaleY`, and `face.opacity` for moving, scaling, and fading the eyes, brows, cheeks, and mouth together, `cheeks.blush`, and `bubble.emphasis`. Face offsets are body-local, y-down, and limited to ±80 horizontally and ±12 vertically; face scales are limited to 0.7–1.2 and opacity to 0–1. Pip supports `tail.angle` in degrees. `left` and `right` describe the character's sides, not the viewer's.
+Rivi additionally supports `leftFoot` and `rightFoot` offsets, `face.x`, `face.y`, `face.scaleX`, `face.scaleY`, and `face.opacity` for moving, scaling, and fading the eyes, brows, cheeks, and mouth together, `cheeks.blush`, and `bubble.emphasis`. Face offsets are body-local and y-down; their rendered limits are ±80 horizontally and ±12 vertically in Rivi units. Face scales are limited to 0.7–1.2 and opacity to 0–1. Pip supports `tail.angle` in degrees. `left` and `right` describe the character's sides, not the viewer's.
 
 ## Create another character
 
-Extend `Character<YourFrame>`. Pass a rest-pose map, built-in animation and emotion instances, and their initial IDs to `super`. Implement `getFrame()` by calling protected `samplePose()` and mapping supported semantic values into your rig. Implement the view for that frame; `useCharacterFrame(character)` shares the clock and manages subscriptions. See `src/pip/` for a complete example. `onTick` and `context` can be overridden when a rig needs extra per-frame behavior or input.
+Extend `Character<YourFrame>` and pass a `Rig` made from controls, along with animations, emotions, and their initial IDs, to `super`. Construct all controls before attaching the rig to the character. Each `Control` has a `name`, neutral `rest` properties, and optional per-property `units` for converting relative pose values. Use `HandControl`, `FootControl`, `BodyControl`, `FaceControl`, `EyeControl`, `BrowControl`, `MouthControl`, or `ScalarControl` as appropriate; set `layer: "face"` on custom facial controls so action expressions blend correctly.
+
+Implement `getFrame()` by calling protected `samplePose()` and mapping the resulting local values to the character's geometry. Render the frame in a character-specific view; `useCharacterFrame(character)` shares the clock and manages subscriptions. See `src/pip/` and `test/controls.test.ts` for examples. `onTick` and `context` can be overridden for additional behavior or input.
+
+For an IK limb, `LimbControl.solve({ root, target, lengths, bend })` returns a solved `LimbFrame` and applies the control's live target and pole. All points are in character space; `lengths` must contain at least two positive bone lengths. Optional `bendSign` keeps the limb bending on one side of a moving target, and `directionReach` sets the reach used for a direction override.
 
 ## Rivi-specific controls and migration
 
-Use `rivi.play(id)` instead of `setState(id)`, `rivi.express(id)` instead of `setEmotion(id)`, and `getAnimation()` instead of `getState()`. The old Rivi methods remain available for existing callers. State and emotion no longer require a fixed catalog; the demo pairs matching expressions for convenience.
+This control API replaces pose-map clip results and the old `setHandTarget`, `setFootTarget`, `setElbowTarget`, `setKneeTarget`, and `setHandDirection` methods. Use rig controls instead:
 
-Rivi's `setHandTarget`, `setFootTarget`, `setElbowTarget`, `setKneeTarget`, and `setHandDirection` remain available. Targets are character-space positions, and `null` releases an override. Rivi also owns its table offset/rotation and censor controls. Its coordinate space is y-down, with origin at the body center. `say(null)` or blank text clears speech.
+```ts
+const hand = rivi.rig.hand("left")!;
+hand.setTarget({ x: 100, y: 60 });
+hand.setPole({ x: 120, y: 100 });
+hand.setTarget(null); // Release back to the animation.
+rivi.rig.face!.set({ x: -0.1 });
+rivi.rig.face!.clear();
+```
+
+Rivi also owns its table offset/rotation and censor controls. Its character space is y-down, with the origin at the body center. `say(null)` or blank text clears speech.

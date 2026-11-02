@@ -1,5 +1,5 @@
 import { easeInOut, interpolate } from "popmotion";
-import { Animation, type SemanticPose } from "../semantic.js";
+import { Animation, Pose } from "../semantic.js";
 import type { SampleContext } from "../channels.js";
 
 export type RiviVisualKind = "gas" | "angryGas" | "tear" | "anger" | "heart" | "stars" | "sweat" | "spark" | "confetti" | "music" | "coffee" | "book" | "pencil" | "gift" | "wand" | "umbrella" | "rain" | "phone" | "sneeze" | "bubble" | "sleep" | "thumb" | "bulb" | "headphones" | "middleFinger" | "butt" | "knock" | "tongue" | "heat" | "frost" | "rainstorm" | "snow" | "wind" | "thunder";
@@ -84,7 +84,7 @@ class AuthoredAction extends RiviAction {
       key, interpolate(points.map(([time]) => time), points.map(([, value]) => value), { ease: easeInOut }),
     ]));
   }
-  sample({ time }: SampleContext): SemanticPose {
+  sample({ time }: SampleContext): Pose {
     const t = Math.max(0, Math.min(1, time / this.duration));
     const [prepare, arrive, recover] = beats[this.id] ?? [0.16, 0.33, 0.78];
     const timing = (offset: number, crossesBody = false) => {
@@ -148,20 +148,20 @@ class AuthoredAction extends RiviAction {
     const leftFootY = rhythmicStep ? -8 * leftLift : value("lf") - jumpLift * 0.15;
     const rightFootY = rhythmicStep ? -8 * rightLift : value("rf") - jumpLift * 0.15;
     const stumbleLift = this.id === "stumble" ? smooth(Math.max(0, -leftFootY) / 4) : 0;
-    return {
-      grounding: {
-        weight: Math.max(0, Math.min(1, time / 0.2, (this.duration - time) / 0.2)) * (1 - airborne),
-        left: 1 - Math.max(smooth(leftLift * 4), stumbleLift), right: 1 - smooth(rightLift * 4),
-      },
-      body: { x: value("x"), y: value("y") - jumpLift, rotation: value("rotation"), scaleX: 1 / scaleY, scaleY },
-      face: { x: value("faceX"), y: value("faceY"), scaleX: value("faceScaleX", 1), scaleY: value("faceScaleY", 1), opacity: value("faceOpacity", 1) },
-      leftHand: { x: lx, y: ly }, rightHand: { x: rx, y: ry },
-      leftFoot: { y: leftFootY }, rightFoot: { y: rightFootY },
-      leftArm: { reach: reach(42 + lx, ly, lx) }, rightArm: { reach: reach(-42 + rx, ry, rx) },
-      leftEye: eye, rightEye: { ...eye },
-      leftBrow: { raise: value("brow") }, rightBrow: { raise: value("brow") },
-      mouth: { smile: value("smile", 0.35), open: value("mouth") }, cheeks: { blush: value("blush") },
-    };
+    const pose = new Pose();
+    pose.control("grounding").set({
+      weight: Math.max(0, Math.min(1, time / 0.2, (this.duration - time) / 0.2)) * (1 - airborne),
+      left: 1 - Math.max(smooth(leftLift * 4), stumbleLift), right: 1 - smooth(rightLift * 4),
+    });
+    pose.body.set({ x: value("x") / 188, y: (value("y") - jumpLift) / 204, rotation: value("rotation"), scaleX: 1 / scaleY, scaleY });
+    pose.face.set({ x: value("faceX") / 188, y: value("faceY") / 204, scaleX: value("faceScaleX", 1), scaleY: value("faceScaleY", 1), opacity: value("faceOpacity", 1) });
+    pose.hand("left").move(lx / 42, ly / 42); pose.hand("right").move(rx / 42, ry / 42);
+    pose.foot("left").set({ y: leftFootY / 30 }); pose.foot("right").set({ y: rightFootY / 30 });
+    pose.control("leftArm").set({ reach: reach(42 + lx, ly, lx) }); pose.control("rightArm").set({ reach: reach(-42 + rx, ry, rx) });
+    pose.eye("left").set(eye); pose.eye("right").set(eye);
+    pose.brow("left").set({ raise: value("brow") }); pose.brow("right").set({ raise: value("brow") });
+    pose.mouth.set({ smile: value("smile", 0.35), open: value("mouth") }); pose.control("cheeks").set({ blush: value("blush") });
+    return pose;
   }
   visuals({ time }: SampleContext): readonly RiviVisual[] {
     const t = Math.max(0, Math.min(1, time / this.duration));

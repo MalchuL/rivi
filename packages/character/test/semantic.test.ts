@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { Animation, Character, Emotion, Pip, Rivi, type SemanticPose } from "../src/index";
+import { Animation, Character, Emotion, Pip, Rivi, Pose, Rig, HandControl } from "../src/index";
 
 class Greeting extends Animation {
   readonly id = "test-shared-greeting"; readonly label = "Greeting";
-  sample(): SemanticPose { return { leftHand: { y: -12 }, tail: { angle: 30 }, extraHand: { x: 20 } }; }
+  sample(): Pose { const p = new Pose(); p.hand("left").set({ y: -0.6 }); p.control("tail").set({ angle: 30 }); p.control("extraHand").set({ x: 20 }); return p; }
 }
 class Variation extends Greeting {
-  override sample(): SemanticPose { return { leftHand: { y: -25 }, tail: { angle: -20 } }; }
+  override sample(): Pose { const p = new Pose(); p.hand("left").set({ y: -1.25 }); p.control("tail").set({ angle: -20 }); return p; }
 }
 class Wink extends Emotion {
   readonly id = "test-shared-wink"; readonly label = "Wink";
-  sample(): SemanticPose { return { leftEye: { open: 0.1 }, leftBrow: { raise: 0.8 } }; }
+  sample(): Pose { const p = new Pose(); p.eye("left").set({ open: 0.1 }); p.brow("left").set({ raise: 0.8 }); return p; }
 }
 
 describe("semantic character API", () => {
@@ -46,16 +46,16 @@ describe("semantic character API", () => {
   it("lets a new rig expose additional named elements without changing the base API", () => {
     class Rest extends Animation {
       readonly id = "rest"; readonly label = "Rest";
-      sample(): SemanticPose { return {}; }
+      sample(): Pose { return new Pose(); }
     }
     class Neutral extends Emotion {
       readonly id = "neutral"; readonly label = "Neutral";
-      sample(): SemanticPose { return {}; }
+      sample(): Pose { return new Pose(); }
     }
-    class ExtraHandCharacter extends Character<SemanticPose> {
+    class ExtraHandCharacter extends Character<Readonly<Record<string, Readonly<Record<string, number>>>>> {
       readonly id = "extra"; readonly name = "Extra";
-      constructor() { super({ extraHand: { x: 0, y: 0 } }, [new Rest()], [new Neutral()], "rest", "neutral"); }
-      getFrame(): SemanticPose { return this.samplePose(); }
+      constructor() { super(new Rig([new HandControl({ name: "extraHand", rest: { x: 0, y: 0 } })]), [new Rest()], [new Neutral()], "rest", "neutral"); }
+      getFrame(): Readonly<Record<string, Readonly<Record<string, number>>>> { return this.samplePose(); }
     }
     const character = new ExtraHandCharacter();
     character.registerAnimation(new Greeting());
@@ -69,7 +69,7 @@ describe("semantic character API", () => {
     class Move extends Animation {
       readonly label = "Move";
       constructor(readonly id: string, private readonly y: number) { super(); }
-      sample(): SemanticPose { return { leftHand: { y: this.y } }; }
+      sample(): Pose { const p = new Pose(); p.hand("left").set({ y: this.y / 20 }); return p; }
     }
     const pip = new Pip();
     pip.registerAnimation(new Move("a", -10));
@@ -85,7 +85,7 @@ describe("semantic character API", () => {
   it("moves Rivi's face as one bounded element and blends interruptions", () => {
     class FaceMove extends Animation {
       readonly id = "face-move"; readonly label = "Face move";
-      sample(): SemanticPose { return { face: { x: 100, y: -8 } }; }
+      sample(): Pose { const p = new Pose(); p.face.set({ x: 100 / 188, y: -8 / 204 }); return p; }
     }
     const rivi = new Rivi();
     rivi.registerAnimation(new FaceMove());

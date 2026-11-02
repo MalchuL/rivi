@@ -87,7 +87,7 @@ describe("Rivi", () => {
 
     const root = driven.getFrame().rightArm.root;
     const target = { x: root.x - 18, y: root.y - 14 };
-    driven.setHandTarget("right", target);
+    driven.rig.hand("right")!.setTarget(target);
 
     for (let i = 0; i < 40; i += 1) {
       driven.tick(0.05);
@@ -96,7 +96,7 @@ describe("Rivi", () => {
 
     expect(distance(driven.getFrame().rightArm.end, target)).toBeLessThan(1.25);
 
-    driven.setHandTarget("right", null);
+    driven.rig.hand("right")!.setTarget(null);
     for (let i = 0; i < 50; i += 1) {
       driven.tick(0.05);
       baseline.tick(0.05);
@@ -113,8 +113,8 @@ describe("Rivi", () => {
     settle(rivi);
     const armRoot = rivi.getFrame().leftArm.root;
     const legRoot = rivi.getFrame().leftLeg.root;
-    rivi.setHandTarget("left", { x: armRoot.x + 400, y: armRoot.y });
-    rivi.setFootTarget("left", { x: legRoot.x, y: legRoot.y + 400 });
+    rivi.rig.hand("left")!.setTarget({ x: armRoot.x + 400, y: armRoot.y });
+    rivi.rig.foot("left")!.setTarget({ x: legRoot.x, y: legRoot.y + 400 });
 
     for (let i = 0; i < 40; i += 1) rivi.tick(0.05);
 
@@ -129,11 +129,11 @@ describe("Rivi", () => {
 
     const armRoot = rivi.getFrame().leftArm.root;
     const handTarget = { x: armRoot.x + 12, y: armRoot.y - 34 };
-    rivi.setHandTarget("left", handTarget);
+    rivi.rig.hand("left")!.setTarget(handTarget);
 
     const legRoot = rivi.getFrame().leftLeg.root;
     const footTarget = { x: legRoot.x + 8, y: legRoot.y + 20 };
-    rivi.setFootTarget("left", footTarget);
+    rivi.rig.foot("left")!.setTarget(footTarget);
 
     for (let i = 0; i < 40; i += 1) rivi.tick(0.05);
 
@@ -148,8 +148,8 @@ describe("Rivi", () => {
 
     const elbowPole = oppositePole(defaultArm.root, handTarget, elbowSide);
     const kneePole = oppositePole(defaultLeg.root, footTarget, kneeSide);
-    rivi.setElbowTarget("left", elbowPole);
-    rivi.setKneeTarget("left", kneePole);
+    rivi.rig.hand("left")!.setPole(elbowPole);
+    rivi.rig.foot("left")!.setPole(kneePole);
 
     const bent = rivi.getFrame();
     expect(Math.sign(cross(bent.leftArm.root, handTarget, middle(bent.leftArm.points)))).toBe(
@@ -163,8 +163,8 @@ describe("Rivi", () => {
     expect(distance(bent.leftArm.end, bent.leftArm.root)).toBeLessThanOrEqual(ARM_REACH + 1);
     expect(distance(bent.leftLeg.end, bent.leftLeg.root)).toBeLessThanOrEqual(LEG_REACH + 1);
 
-    rivi.setElbowTarget("left", null);
-    rivi.setKneeTarget("left", null);
+    rivi.rig.hand("left")!.setPole(null);
+    rivi.rig.foot("left")!.setPole(null);
     const cleared = rivi.getFrame();
     expect(distance(middle(cleared.leftArm.points), defaultElbow)).toBeLessThan(0.05);
     expect(distance(middle(cleared.leftLeg.points), defaultKnee)).toBeLessThan(0.05);

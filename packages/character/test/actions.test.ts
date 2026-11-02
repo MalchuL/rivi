@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Animation, RIVI_ACTIONS, RIVI_STATES, Rivi, RiviGift, RiviSnow, RiviStorm, RiviUmbrella, RiviView, type SampleContext, type SemanticPose } from "../src/index";
+import { Animation, RIVI_ACTIONS, RIVI_STATES, Rivi, RiviGift, RiviSnow, RiviStorm, RiviUmbrella, RiviView, Pose, type SampleContext } from "../src/index";
 
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -243,7 +243,7 @@ describe("Rivi action catalog", () => {
     expect(frame.leftLeg.end.y).toBeCloseTo(138, 1);
     expect(frame.rightLeg.end.y).toBeCloseTo(138, 1);
     const target = { x: frame.leftLeg.root.x + 8, y: frame.leftLeg.root.y + 20 };
-    rivi.setFootTarget("left", target);
+    rivi.rig.foot("left")!.setTarget(target);
     for (let i = 0; i < 30; i += 1) rivi.tick(1 / 60);
     expect(distance(rivi.getFrame().leftLeg.end, target)).toBeLessThan(1.25);
   });
@@ -273,7 +273,7 @@ describe("Rivi action catalog", () => {
     expect(frames[0]!.visuals.find((visual) => visual.kind === "coffee")?.anchor).toBe("leftHand");
     const driven = new Rivi();
     driven.play("drink-coffee");
-    driven.setHandTarget("left", { x: 100, y: 90 });
+    driven.rig.hand("left")!.setTarget({ x: 100, y: 90 });
     for (let i = 0; i < 30; i += 1) driven.tick(1 / 60);
     const frame = driven.getFrame();
     expect(frame.visuals.find((visual) => visual.kind === "coffee")?.anchor).toBe("leftHand");
@@ -282,7 +282,7 @@ describe("Rivi action catalog", () => {
 
   it("attaches the book and gift to the holding hand, including while writing", () => {
     for (const [id, kind, offset] of [["read-book", "book", -20], ["open-gift", "gift", -16], ["write-notes", "book", -20]] as const) {
-      const rivi = new Rivi(); rivi.play(id); rivi.setHandTarget("left", { x: 105, y: 65 }); rivi.tick(1);
+      const rivi = new Rivi(); rivi.play(id); rivi.rig.hand("left")!.setTarget({ x: 105, y: 65 }); rivi.tick(1);
       const frame = rivi.getFrame();
       const prop = frame.visuals.find((visual) => visual.kind === kind)!;
       expect(prop.anchor, id).toBe("leftHand");
@@ -312,7 +312,7 @@ describe("Rivi action catalog", () => {
       readonly id: string; readonly label = "Custom"; readonly duration: number;
       override readonly restartOnEnter = false;
       constructor(id: string, duration: number) { super(); this.id = id; this.duration = duration; }
-      sample(ctx: SampleContext): SemanticPose { return { leftHand: { y: -4 - ctx.time } }; }
+      sample(ctx: SampleContext): Pose { const pose = new Pose(); pose.hand("left").set({ y: (-4 - ctx.time) / 42 }); return pose; }
     }
     const rivi = new Rivi();
     rivi.registerAnimation(new Custom("custom-action", 0.5));

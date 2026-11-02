@@ -1,6 +1,7 @@
 import { createPoseBlend, type PoseClip } from "./pose-blend.js";
 import type { SampleContext } from "./channels.js";
 import { Animation, Emotion, type SemanticPose } from "./semantic.js";
+import type { Rig } from "./controls.js";
 
 export interface ClipInfo { readonly id: string; readonly label: string; readonly category?: string; readonly duration?: number }
 
@@ -31,14 +32,16 @@ export abstract class Character<Frame = unknown> {
   private loopId: string;
   private activeAction: Animation | null = null;
   private actionElapsed = 0;
+  private readonly rest: SemanticPose;
   protected time = 0;
   protected speech: string | null = null;
 
   protected constructor(
-    private readonly rest: SemanticPose,
+    readonly rig: Rig,
     animations: readonly Animation[], emotions: readonly Emotion[],
     initialAnimation: string, initialEmotion: string,
   ) {
+    this.rest = rig.rest;
     this.loopId = initialAnimation;
     this.builtInAnimations = new Map(animations.map((clip) => [clip.id, clip]));
     this.builtInEmotions = new Map(emotions.map((clip) => [clip.id, clip]));
@@ -49,6 +52,7 @@ export abstract class Character<Frame = unknown> {
       (id) => { const clip = this.findAnimation(id); return clip && this.adapt(clip); });
     this.emotionMachine = createPoseBlend([this.adapt(emotion)], initialEmotion, this.mixPose,
       (id) => { const clip = this.findEmotion(id); return clip && this.adapt(clip); });
+    rig.bind(() => this.emit(), () => { this.getFrame(); });
   }
 
   registerAnimation(clip: Animation): void { register(this.animations, clip); this.emit(); }
@@ -91,6 +95,7 @@ export abstract class Character<Frame = unknown> {
     this.time += seconds;
     this.animationMachine.tick(seconds);
     this.emotionMachine.tick(seconds);
+    this.rig.tick(seconds);
     this.onTick(seconds);
   }
   protected getAction(): Animation | null { return this.activeAction; }
@@ -104,17 +109,18 @@ export abstract class Character<Frame = unknown> {
     const emotion = this.emotionMachine.sample(ctx);
     const action = this.activeAction;
     const actionContext = action ? { ...ctx, time: this.actionElapsed } : ctx;
-    const overrides = action?.overrideEmotion ? action.sample(actionContext) : undefined;
+    const overrides = action?.overrideEmotion ? action.sample(actionContext).resolve(this.rig) : undefined;
     const edge = action?.duration ? Math.min(1, this.actionElapsed / 0.16, (action.duration - this.actionElapsed) / 0.2) : 0;
     const weight = Math.max(0, edge) ** 2 * (3 - 2 * Math.max(0, edge));
     const result: Record<string, Record<string, number>> = {};
     for (const [name, defaults] of Object.entries(this.rest)) {
       const element: Record<string, number> = {};
       for (const [key, value] of Object.entries(defaults)) {
-        const facial = name === "face" || name === "leftEye" || name === "rightEye" || name === "leftBrow" || name === "rightBrow" || name === "mouth" || name === "cheeks";
+        const facial = this.rig.get(name)!.layer === "face";
         const emotionWeight = facial && overrides?.[name]?.[key] !== undefined ? 1 - weight : 1;
         element[key] = animation[name]![key]! + (emotion[name]![key]! - value) * emotionWeight;
       }
+      this.rig.get(name)!.apply(element);
       result[name] = element;
     }
     return result;
@@ -131,7 +137,7 @@ export abstract class Character<Frame = unknown> {
       id: clip.id, blendDuration: clip.blendDuration,
       restartOnEnter: ("duration" in clip && clip.duration !== undefined) || clip.restartOnEnter,
       sample: (ctx) => {
-        const patch = clip.sample(ctx);
+        const patch = clip.sample(ctx).resolve(this.rig);
         const result: Record<string, Record<string, number>> = {};
         for (const [name, defaults] of Object.entries(this.rest)) {
           const element: Record<string, number> = {};

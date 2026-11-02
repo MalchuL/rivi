@@ -5,6 +5,7 @@ import {
   Emotion,
   Pip,
   PipView,
+  Pose,
   RIVI_ACTIONS,
   RIVI_EMOTIONS,
   RIVI_STATES,
@@ -15,7 +16,6 @@ import {
   type RiviEmotionId,
   type RiviStateId,
   type SampleContext,
-  type SemanticPose,
   type Side,
   type Vec2,
 } from "rivi";
@@ -23,19 +23,30 @@ import {
 class Greeting extends Animation {
   readonly id = "demo-greeting";
   readonly label = "Greeting";
-  sample({ time }: SampleContext): SemanticPose {
-    return { leftHand: { y: -10 - Math.sin(time * 5) * 6 }, tail: { angle: Math.sin(time * 5) * 22 } };
+  sample({ time }: SampleContext): Pose {
+    const pose = new Pose();
+    pose.hand("left").set({ y: (-10 - Math.sin(time * 5) * 6) / 42 });
+    pose.control("tail").set({ angle: Math.sin(time * 5) * 22 });
+    return pose;
   }
 }
 class PipGreeting extends Greeting {
-  override sample({ time }: SampleContext): SemanticPose {
-    return { leftHand: { y: -15 - Math.sin(time * 7) * 8 }, tail: { angle: Math.sin(time * 7) * 35 } };
+  override sample({ time }: SampleContext): Pose {
+    const pose = new Pose();
+    pose.hand("left").set({ y: (-15 - Math.sin(time * 7) * 8) / 20 });
+    pose.control("tail").set({ angle: Math.sin(time * 7) * 35 });
+    return pose;
   }
 }
 class Bright extends Emotion {
   readonly id = "demo-bright";
   readonly label = "Bright";
-  sample(): SemanticPose { return { leftEye: { open: 0.7 }, rightEye: { open: 0.7 }, mouth: { smile: 0.9 } }; }
+  sample(): Pose {
+    const pose = new Pose();
+    pose.eye("left").set({ open: 0.7 }); pose.eye("right").set({ open: 0.7 });
+    pose.mouth.set({ smile: 0.9 });
+    return pose;
+  }
 }
 if (!new Rivi().getAnimations().some(({ id }) => id === "demo-greeting")) Character.registerAnimation(new Greeting());
 if (!new Rivi().getEmotions().some(({ id }) => id === "demo-bright")) Character.registerEmotion(new Bright());
@@ -136,35 +147,35 @@ export function App() {
 
   function aim(side: Side, direction: Vec2 | null) {
     setDirections((current) => ({ ...current, [side]: direction }));
-    rivi.setHandDirection(side, direction);
+    rivi.rig.hand(side)!.setDirection(direction);
   }
 
   function placeTarget(key: TargetKey, point: Vec2 | null) {
     setTargets((current) => ({ ...current, [key]: point }));
-    if (key === "leftHand") rivi.setHandTarget("left", point);
-    else if (key === "rightHand") rivi.setHandTarget("right", point);
-    else if (key === "leftFoot") rivi.setFootTarget("left", point);
-    else rivi.setFootTarget("right", point);
+    if (key === "leftHand") rivi.rig.hand("left")!.setTarget(point);
+    else if (key === "rightHand") rivi.rig.hand("right")!.setTarget(point);
+    else if (key === "leftFoot") rivi.rig.foot("left")!.setTarget(point);
+    else rivi.rig.foot("right")!.setTarget(point);
   }
 
   function placePole(key: PoleKey, point: Vec2 | null) {
     setTargets((current) => ({ ...current, [key]: point }));
-    if (key === "leftElbow") rivi.setElbowTarget("left", point);
-    else if (key === "rightElbow") rivi.setElbowTarget("right", point);
-    else if (key === "leftKnee") rivi.setKneeTarget("left", point);
-    else rivi.setKneeTarget("right", point);
+    if (key === "leftElbow") rivi.rig.hand("left")!.setPole(point);
+    else if (key === "rightElbow") rivi.rig.hand("right")!.setPole(point);
+    else if (key === "leftKnee") rivi.rig.foot("left")!.setPole(point);
+    else rivi.rig.foot("right")!.setPole(point);
   }
 
   function resetTargets() {
     setTargets(EMPTY_TARGETS);
-    rivi.setHandTarget("left", null);
-    rivi.setHandTarget("right", null);
-    rivi.setElbowTarget("left", null);
-    rivi.setElbowTarget("right", null);
-    rivi.setFootTarget("left", null);
-    rivi.setFootTarget("right", null);
-    rivi.setKneeTarget("left", null);
-    rivi.setKneeTarget("right", null);
+    rivi.rig.hand("left")!.setTarget(null);
+    rivi.rig.hand("right")!.setTarget(null);
+    rivi.rig.hand("left")!.setPole(null);
+    rivi.rig.hand("right")!.setPole(null);
+    rivi.rig.foot("left")!.setTarget(null);
+    rivi.rig.foot("right")!.setTarget(null);
+    rivi.rig.foot("left")!.setPole(null);
+    rivi.rig.foot("right")!.setPole(null);
   }
 
   function dragTable(pointer: Vec2, starting: boolean) {
@@ -512,16 +523,16 @@ function readout(
     `rivi.play(${JSON.stringify(stateId)})`,
     `rivi.express(${JSON.stringify(emotionId)})`,
     `rivi.say(${said === null ? "null" : JSON.stringify(said)})`,
-    `rivi.setHandDirection("left", ${formatVec(directions.left)})`,
-    `rivi.setHandDirection("right", ${formatVec(directions.right)})`,
-    `rivi.setHandTarget("left", ${formatVec(targets.leftHand)})`,
-    `rivi.setHandTarget("right", ${formatVec(targets.rightHand)})`,
-    `rivi.setElbowTarget("left", ${formatVec(targets.leftElbow)})`,
-    `rivi.setElbowTarget("right", ${formatVec(targets.rightElbow)})`,
-    `rivi.setFootTarget("left", ${formatVec(targets.leftFoot)})`,
-    `rivi.setFootTarget("right", ${formatVec(targets.rightFoot)})`,
-    `rivi.setKneeTarget("left", ${formatVec(targets.leftKnee)})`,
-    `rivi.setKneeTarget("right", ${formatVec(targets.rightKnee)})`,
+    `rivi.rig.hand("left")!.setDirection(${formatVec(directions.left)})`,
+    `rivi.rig.hand("right")!.setDirection(${formatVec(directions.right)})`,
+    `rivi.rig.hand("left")!.setTarget(${formatVec(targets.leftHand)})`,
+    `rivi.rig.hand("right")!.setTarget(${formatVec(targets.rightHand)})`,
+    `rivi.rig.hand("left")!.setPole(${formatVec(targets.leftElbow)})`,
+    `rivi.rig.hand("right")!.setPole(${formatVec(targets.rightElbow)})`,
+    `rivi.rig.foot("left")!.setTarget(${formatVec(targets.leftFoot)})`,
+    `rivi.rig.foot("right")!.setTarget(${formatVec(targets.rightFoot)})`,
+    `rivi.rig.foot("left")!.setPole(${formatVec(targets.leftKnee)})`,
+    `rivi.rig.foot("right")!.setPole(${formatVec(targets.rightKnee)})`,
     `rivi.setTableOffset(${formatVec(tableOffset)})`,
     `rivi.setTableRotation(${formatRadians(tableDegrees)})`,
     `rivi.setCensorVisible(${censorVisible})`,

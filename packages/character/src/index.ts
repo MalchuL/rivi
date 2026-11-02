@@ -1,7 +1,9 @@
 export { Character } from "./character.js";
 export type { ClipInfo } from "./character.js";
-export { Animation, Emotion } from "./semantic.js";
-export type { SemanticPose, ElementPose } from "./semantic.js";
+export { Animation, Emotion, Pose, PoseControl, KeyframeTrack } from "./semantic.js";
+export type { Keyframe, PositionProperties, BodyProperties, FaceProperties, EyeProperties, BrowProperties, MouthProperties } from "./semantic.js";
+export { Rig, Control, BodyControl, FaceControl, EyeControl, BrowControl, MouthControl, ScalarControl, LimbControl, HandControl, FootControl } from "./controls.js";
+export type { ControlOptions, LimbSolveOptions } from "./controls.js";
 export type { Vec2 } from "./vec.js";
 export type { Side, BodyChannels, FaceChannels, SampleContext } from "./channels.js";
 export type { CharacterFrame, LimbFrame, EyeFrame, FaceFrame, BubbleFrame, TableFrame, CensorFrame } from "./frame.js";
