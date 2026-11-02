@@ -5,6 +5,7 @@ import {
   Emotion,
   Pip,
   PipView,
+  RIVI_ACTIONS,
   RIVI_EMOTIONS,
   RIVI_STATES,
   RIVI_VIEWBOX,
@@ -84,6 +85,7 @@ export function App() {
   const [rivi] = useState(() => new Rivi());
   const [pip] = useState(() => new Pip());
   const [pipVariation, setPipVariation] = useState(false);
+  const [motionSearch, setMotionSearch] = useState("");
   const [frame, setFrame] = useState(() => rivi.getFrame());
   const [stateId, setStateId] = useState<string>("shy");
   const [emotionId, setEmotionId] = useState<string>("shy");
@@ -109,12 +111,17 @@ export function App() {
     };
   }, []);
 
-  useEffect(() => rivi.subscribe(() => setFrame(rivi.getFrame())), [rivi]);
+  useEffect(() => rivi.subscribe(() => {
+    const next = rivi.getFrame();
+    setFrame(next);
+    setStateId(next.state);
+  }), [rivi]);
 
-  function chooseState(id: RiviStateId) {
+  function chooseState(id: string) {
     setStateId(id);
     rivi.play(id);
-    chooseEmotion(MOTION_EMOTIONS[id]);
+    const emotion = MOTION_EMOTIONS[id as RiviStateId];
+    if (emotion) chooseEmotion(emotion);
   }
 
   function chooseEmotion(id: RiviEmotionId) {
@@ -305,19 +312,20 @@ export function App() {
 
         <section>
           <h2>Motion</h2>
-          <p className="hint">Motion previews use a matching expression. Choose another emotion below to mix them.</p>
-          <div className="choices">
-            {RIVI_STATES.map((state) => (
-              <button
-                key={state.id}
-                type="button"
-                aria-pressed={stateId === state.id}
-                onClick={() => chooseState(state.id)}
-              >
-                {state.label}
-              </button>
-            ))}
-          </div>
+          <p className="hint">Choose a loop or play a short action. Actions return to the previous loop.</p>
+          <label htmlFor="motion-search">Search motions</label>
+          <input id="motion-search" value={motionSearch} onChange={(event) => setMotionSearch(event.target.value)} placeholder="Search motions" />
+          {[
+            { name: "Everyday", clips: RIVI_STATES },
+            ...["Expressions", "Conversation", "Comedy", "Aggressive", "Props", "Weather"].map((name) => ({ name, clips: RIVI_ACTIONS.filter((clip) => clip.category === name) })),
+          ].map(({ name, clips }) => {
+            const matches = clips.filter((clip) => clip.label.toLowerCase().includes(motionSearch.trim().toLowerCase()));
+            if (!matches.length) return null;
+            return <div key={name}>
+              <h3>{name}</h3>
+              <div className="choices">{matches.map((clip) => <button key={clip.id} type="button" aria-pressed={stateId === clip.id} onClick={() => chooseState(clip.id)}>{clip.label}</button>)}</div>
+            </div>;
+          })}
         </section>
 
         <section>

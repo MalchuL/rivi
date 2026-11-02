@@ -81,4 +81,19 @@ describe("semantic character API", () => {
     pip.tick(0.35);
     expect(pip.getFrame().elements.leftHand!.y).toBeCloseTo(-20);
   });
+
+  it("moves Rivi's face as one bounded element and blends interruptions", () => {
+    class FaceMove extends Animation {
+      readonly id = "face-move"; readonly label = "Face move";
+      sample(): SemanticPose { return { face: { x: 100, y: -8 } }; }
+    }
+    const rivi = new Rivi();
+    rivi.registerAnimation(new FaceMove());
+    rivi.play("face-move"); rivi.tick(1);
+    expect(rivi.getFrame().face.offset).toEqual({ x: 80, y: -8 });
+    rivi.play("idle");
+    expect(rivi.getFrame().face.offset).toEqual({ x: 80, y: -8 });
+    rivi.tick(1);
+    expect(rivi.getFrame().face.offset).toEqual({ x: 0, y: 0 });
+  });
 });

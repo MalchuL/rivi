@@ -1,3 +1,4 @@
+import type { RiviVisual } from "./rivi/actions.js";
 import type { Vec2 } from "./vec.js";
 
 /** One limb, drawn as a single curve through `points`. */
@@ -17,6 +18,10 @@ export interface EyeFrame {
 }
 
 export interface FaceFrame {
+  /** Face translation in body-local coordinates. */
+  readonly offset?: Vec2;
+  readonly scale?: Vec2;
+  readonly opacity?: number;
   readonly leftEye?: EyeFrame;
   readonly rightEye?: EyeFrame;
   readonly leftBrow?: number;
@@ -60,6 +65,7 @@ export interface BubbleFrame {
 }
 
 export interface CharacterFrame {
+  readonly visuals: readonly RiviVisual[];
   readonly state: string;
   readonly emotion: string;
   readonly speech: string | null;

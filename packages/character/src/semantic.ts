@@ -10,6 +10,10 @@ export abstract class Animation {
   abstract readonly label: string;
   readonly blendDuration: number = 0.35;
   readonly restartOnEnter: boolean = true;
+  /** Seconds; omitted for looping or caller-controlled clips. */
+  readonly duration?: number;
+  readonly category?: string;
+  readonly overrideEmotion: boolean = false;
   abstract sample(context: SampleContext): SemanticPose;
 }
 

@@ -33,10 +33,10 @@ export function createPoseBlend<T>(
     getId(): string {
       return toId;
     },
-    set(id: string): void {
+    set(id: string, restart = false): void {
       const next = resolve ? resolve(id) : byId.get(id);
       if (!next) throw new Error(`Unknown clip "${id}"`);
-      if (id === toId && next === currentClip) return;
+      if (!restart && id === toId && next === currentClip) return;
       const previousTo = sampleTo;
       if (blending) {
         const previousFrom = sampleFrom;

@@ -23,3 +23,6 @@ export type { PipFrame } from "./pip/pip.js";
 export { PipView } from "./pip/PipView.js";
 export type { PipViewProps } from "./pip/PipView.js";
 export { useCharacterFrame } from "./use-character-frame.js";
+
+export { RIVI_ACTIONS, RiviAction } from "./rivi/actions.js";
+export type { RiviVisual, RiviVisualAnchor, RiviVisualKind } from "./rivi/actions.js";

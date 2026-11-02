@@ -13,6 +13,8 @@ export const ARM_SEGMENT = 7;
 export const LEG_SEGMENT = 5;
 export const ARM_REACH = SEGMENT_COUNT * ARM_SEGMENT;
 export const LEG_REACH = SEGMENT_COUNT * LEG_SEGMENT;
+/** Centerline of a planted foot in character space. */
+export const GROUND_Y = 138;
 export const COMFORTABLE_REACH = 0.74;
 
 /** Arms extend horizontally from their original lower-corner attachments. */

@@ -14,7 +14,7 @@ This repository is an npm workspace with two packages:
 - `packages/character/test/`: Vitest tests for character behavior, pose transitions, and inverse kinematics.
 - `demo/src/`: the React demo and its CSS. Character graphics are code-driven SVG components rather than separate image assets.
 
-Expose public APIs through `packages/character/src/index.ts`. Read `packages/character/README.md` before changing coordinate conventions or character behavior.
+Expose public APIs through `packages/character/src/index.ts`. Read `packages/character/README.md` before changing coordinate conventions or character behavior. For character animation, emotion, rig, or playback changes, use [the animations guide skill](skills/animations-guide/SKILL.md).
 
 ## Build, Test, and Development Commands
 

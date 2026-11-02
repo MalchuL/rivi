@@ -75,7 +75,7 @@ export function BellyPlate() {
 export function Face({ face }: { face: FaceFrame }) {
   const fallback = { open: face.eyeOpen, scaleX: face.eyeScaleX, scaleY: face.eyeScaleY, lookX: face.lookX, lookY: face.lookY, squint: face.squint };
   return (
-    <g data-part="face">
+    <g data-part="face" opacity={face.opacity ?? 1} transform={`translate(${face.offset?.x ?? 0} ${face.offset?.y ?? 0}) scale(${face.scale?.x ?? 1} ${face.scale?.y ?? 1})`}>
       {face.blush > 0.02 ? (
         <g data-part="blush" fill={BLUSH} opacity={Math.min(0.7, face.blush)}>
           <ellipse cx={-52} cy={16 + face.lookY * 0.2} rx={14} ry={8} />

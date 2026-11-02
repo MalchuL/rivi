@@ -54,6 +54,21 @@ rivi.express("cheerful");
 
 Both clip kinds define `id`, `label`, and `sample(context)`. Override `blendDuration` in seconds to tune transitions; `Animation.restartOnEnter` defaults to true and `Emotion.restartOnEnter` to false. Changes during an unfinished blend start from the current pose. Animations and emotions are independent layers: their numeric deviations from the rest pose are added when both affect the same property.
 
+## Rivi actions and visual effects
+
+Rivi includes 10 looping states and 55 short actions, grouped as Expressions, Conversation, Comedy, Aggressive, Props, and Weather. Use `rivi.getAnimations()` to discover IDs, labels, categories, and durations. For example:
+
+```ts
+rivi.play("idle");
+rivi.play("fart");       // Plays once, then returns to idle.
+rivi.play("angry-fart"); // Interrupts the current action and remains visibly distinct.
+rivi.play("snow");       // Plays a weather reaction with falling snow.
+```
+
+Actions restore the last selected loop when complete. Calling `play` on the same action restarts it; selecting another action interrupts it, and selecting a loop replaces the return destination. Large `tick()` calls carry remaining time into the restored loop. The caller-selected emotion remains unchanged: Rivi's actions temporarily override the facial properties they animate, then return to that emotion.
+
+Set an `Animation` subclass's `duration` to a positive number of seconds to make a custom one-shot; omit it for a loop or caller-controlled clip. `RiviAction` additionally defines `visuals(context)`, which returns typed `RiviVisual` descriptions. The `RiviView` renders these SVG visuals; hand-anchored props follow the solved hand even when an application sets an IK target. Visuals fade out briefly on interruption and disappear when an action ends. Rivi's built-in actions may temporarily extend only the arm needed for a prop or gesture; direct hand targets keep normal reach limits. A Rivi action can include `grounding: { weight, left, right }` (0–1) in its semantic pose to control overall and individual foot contact. Omitted foot contacts default to 1; explicit foot targets still take priority.
+
 ## Semantic elements
 
 A character's rig defines its supported elements and numeric properties. The rig ignores missing elements and properties; omitted properties use that character's rest values. This lets an animation address `tail` or `extraHand` without requiring every character to have them. Values must be finite.
@@ -65,7 +80,7 @@ Rivi and Pip both support:
 - `leftEye`, `rightEye`: `open` (0 closed, 1 open); Rivi also supports `scaleX`, `scaleY`, `lookX`, `lookY`, and `squint`.
 - `leftBrow`, `rightBrow`: `raise`; `mouth`: `smile`, `open`, `width`.
 
-Rivi additionally supports `leftFoot` and `rightFoot` offsets, `cheeks.blush`, and `bubble.emphasis`. Pip supports `tail.angle` in degrees. `left` and `right` describe the character's sides, not the viewer's.
+Rivi additionally supports `leftFoot` and `rightFoot` offsets, `face.x`, `face.y`, `face.scaleX`, `face.scaleY`, and `face.opacity` for moving, scaling, and fading the eyes, brows, cheeks, and mouth together, `cheeks.blush`, and `bubble.emphasis`. Face offsets are body-local, y-down, and limited to ±80 horizontally and ±12 vertically; face scales are limited to 0.7–1.2 and opacity to 0–1. Pip supports `tail.angle` in degrees. `left` and `right` describe the character's sides, not the viewer's.
 
 ## Create another character
 

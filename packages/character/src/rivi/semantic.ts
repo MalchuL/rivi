@@ -2,6 +2,7 @@ import { Animation, Emotion, type SemanticPose } from "../semantic.js";
 import type { BodyChannels, FaceChannels, SampleContext } from "../channels.js";
 import { REST_BODY } from "./rig.js";
 import { RIVI_STATE_LIST } from "./states.js";
+import { RIVI_ACTIONS } from "./actions.js";
 import { RIVI_EMOTION_LIST } from "./emotions.js";
 
 export function bodyPose(body: BodyChannels): SemanticPose {
@@ -22,12 +23,26 @@ export function facePose(face: FaceChannels): SemanticPose {
   };
 }
 const neutral = RIVI_EMOTION_LIST[0].sample({ time: 0, speech: null, handDirection: { left: null, right: null } });
-export const RIVI_REST = { ...bodyPose(REST_BODY), ...facePose(neutral) };
+export const RIVI_REST = { ...bodyPose(REST_BODY), ...facePose(neutral), face: { x: 0, y: 0, scaleX: 1, scaleY: 1, opacity: 1 }, leftArm: { reach: 1 }, rightArm: { reach: 1 }, grounding: { weight: 0, left: 1, right: 1 } };
 
-export const animations: Animation[] = RIVI_STATE_LIST.map((clip) => ({
-  id: clip.id, label: clip.label, blendDuration: clip.blendDuration, restartOnEnter: clip.restartOnEnter,
-  sample: (ctx: SampleContext) => bodyPose(clip.sample(ctx)),
-}));
+export const animations: Animation[] = [...RIVI_STATE_LIST.map((clip) => ({
+  id: clip.id, label: clip.label, blendDuration: clip.blendDuration, restartOnEnter: clip.restartOnEnter, overrideEmotion: false,
+  sample: (ctx: SampleContext) => {
+    const pose = bodyPose(clip.sample(ctx));
+    if (clip.id === "happy") return pose;
+    if (clip.id === "walk") {
+      const step = Math.sin(ctx.time * 5.2);
+      const leftLift = Math.max(0, step) ** 2;
+      const rightLift = Math.max(0, -step) ** 2;
+      return { ...pose,
+        leftFoot: { ...pose.leftFoot, y: -8 * leftLift },
+        rightFoot: { ...pose.rightFoot, y: -8 * rightLift },
+        grounding: { weight: 1, left: Math.max(0, 1 - leftLift * 4), right: Math.max(0, 1 - rightLift * 4) },
+      };
+    }
+    return { ...pose, grounding: { weight: 1 } };
+  },
+})), ...RIVI_ACTIONS];
 export const emotions: Emotion[] = RIVI_EMOTION_LIST.map((clip) => ({
   id: clip.id, label: clip.label, blendDuration: clip.blendDuration, restartOnEnter: false,
   sample: (ctx: SampleContext) => facePose(clip.sample(ctx)),

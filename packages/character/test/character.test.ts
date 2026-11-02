@@ -60,8 +60,9 @@ describe("Rivi", () => {
         expect(arm.points).toHaveLength(7);
       }
       for (const leg of [frame.leftLeg, frame.rightLeg]) {
-        expect(leg.end.y - leg.root.y).toBeGreaterThan(LEG_REACH * 0.95);
-        expect(Math.abs(leg.end.x - leg.root.x)).toBeLessThan(2);
+        expect(leg.end.y - leg.root.y).toBeGreaterThan(LEG_REACH * 0.8);
+        // Grounded feet stay in place as the body leans slightly.
+        expect(Math.abs(leg.end.x - leg.root.x)).toBeLessThan(8);
         expect(leg.points).toHaveLength(7);
       }
     }
