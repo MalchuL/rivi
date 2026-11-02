@@ -1,11 +1,10 @@
 import { clamp, easeInOut, mix } from "popmotion";
-import type { Character } from "../character.js";
-import { mixBody, mixFace, type BodyChannels, type SampleContext, type Side } from "../channels.js";
+import { Character } from "../character.js";
+import { type BodyChannels, type SampleContext, type Side } from "../channels.js";
 import { solveChain } from "../chain.js";
-import type { CharacterFrame, LimbFrame } from "../frame.js";
-import { createPoseBlend } from "../pose-blend.js";
+import type { CharacterFrame, EyeFrame, LimbFrame } from "../frame.js";
 import type { Vec2 } from "../vec.js";
-import { RIVI_EMOTION_LIST } from "./emotions.js";
+import type { ElementPose } from "../semantic.js";
 import {
   ARM_SEGMENT,
   COMFORTABLE_REACH,
@@ -21,7 +20,7 @@ import {
 } from "./rig.js";
 import { DEFAULT_CENSOR_ATTACH } from "./table.js";
 import { blinkAmount, layoutSpeech, overlayViseme } from "./speech.js";
-import { RIVI_STATE_LIST } from "./states.js";
+import { animations, emotions, RIVI_REST, bodyChannels, faceChannels } from "./semantic.js";
 
 interface Ease {
   value: number;
@@ -76,6 +75,11 @@ function toFrame(points: readonly Vec2[]): LimbFrame {
   return { root, end, points };
 }
 
+function eyeFrame(eye: ElementPose, blink: number): EyeFrame {
+  return { open: eye.open! * (1 - blink), scaleX: eye.scaleX!, scaleY: eye.scaleY!,
+    lookX: eye.lookX!, lookY: eye.lookY!, squint: eye.squint! };
+}
+
 function handGoal(channels: BodyChannels, side: Side): Vec2 {
   return side === "left"
     ? { x: channels.leftHandX, y: channels.leftHandY }
@@ -92,13 +96,11 @@ function footGoal(channels: BodyChannels, side: Side): Vec2 {
  * Rivi, the first character.
  * Geometry and poses live here. Shared blending does not know this type.
  */
-export class Rivi implements Character {
+export class Rivi extends Character<CharacterFrame> {
   readonly id = "rivi";
   readonly name = "Rivi";
 
-  private readonly bodyMachine = createPoseBlend(RIVI_STATE_LIST, "shy", mixBody);
-  private readonly faceMachine = createPoseBlend(RIVI_EMOTION_LIST, "shy", mixFace);
-  private readonly listeners = new Set<() => void>();
+  constructor() { super(RIVI_REST, animations, emotions, "shy", "shy"); }
   private readonly hands: Record<Side, LimbOverride> = {
     left: limbOverride(),
     right: limbOverride(),
@@ -108,41 +110,15 @@ export class Rivi implements Character {
     right: limbOverride(),
   };
 
-  private time = 0;
-  private speech: string | null = null;
   private readonly speechEase = settledEase(0.32);
   private tableOffset: Vec2 = { x: 0, y: 0 };
   private tableRotation = 0;
   private censorVisible = false;
   private censorAttach: Vec2 = { x: DEFAULT_CENSOR_ATTACH.x, y: DEFAULT_CENSOR_ATTACH.y };
 
-  getState(): string {
-    return this.bodyMachine.getId();
-  }
-
-  getEmotion(): string {
-    return this.faceMachine.getId();
-  }
-
-  setState(id: string): void {
-    this.bodyMachine.set(id);
-    this.emit();
-  }
-
-  setEmotion(id: string): void {
-    this.faceMachine.set(id);
-    this.emit();
-  }
-
-  say(text: string | null): void {
-    const next = text && text.trim().length > 0 ? text : null;
-    this.speech = next;
-    this.emit();
-  }
-
-  getSpeech(): string | null {
-    return this.speech;
-  }
+  getState(): string { return this.getAnimation(); }
+  setState(id: string): void { this.play(id); }
+  setEmotion(id: string): void { this.express(id); }
 
   setHandDirection(side: Side, direction: Vec2 | null): void {
     this.hands[side].direction = copyVec(direction);
@@ -189,47 +165,39 @@ export class Rivi implements Character {
     this.emit();
   }
 
-  tick(dtSeconds: number): void {
-    const dt = Math.max(0, dtSeconds);
-    this.time += dt;
-    this.bodyMachine.tick(dt);
-    this.faceMachine.tick(dt);
+  protected onTick(dt: number): void {
     easeToward(this.speechEase, this.speech ? 1 : 0, dt);
     easeToward(this.hands.left.ease, this.hands.left.explicit || this.hands.left.direction ? 1 : 0, dt);
     easeToward(this.hands.right.ease, this.hands.right.explicit || this.hands.right.direction ? 1 : 0, dt);
     easeToward(this.feet.left.ease, this.feet.left.explicit ? 1 : 0, dt);
     easeToward(this.feet.right.ease, this.feet.right.explicit ? 1 : 0, dt);
-    this.emit();
   }
 
   getFrame(): CharacterFrame {
-    const ctx = this.context();
-    const bodyChannels = this.bodyMachine.sample(ctx);
-    const faceChannels = overlayViseme(this.faceMachine.sample(ctx), this.time, this.speech);
+    const pose = this.samplePose();
+    const body = bodyChannels(pose);
+    const face = overlayViseme(faceChannels(pose), this.time, this.speech);
     const blink = blinkAmount(this.time);
-    const body = {
-      x: bodyChannels.bodyX,
-      y: bodyChannels.bodyY,
-      rotation: bodyChannels.bodyRotation,
-      scaleX: bodyChannels.bodyScaleX,
-      scaleY: bodyChannels.bodyScaleY,
+    const bodyTransform = {
+      x: body.bodyX, y: body.bodyY, rotation: body.bodyRotation,
+      scaleX: body.bodyScaleX, scaleY: body.bodyScaleY,
     };
-    const scale = (body.scaleX + body.scaleY) / 2;
+    const scale = (bodyTransform.scaleX + bodyTransform.scaleY) / 2;
 
-    const leftArm = this.limb("arm", "left", body, scale, handGoal(bodyChannels, "left"), this.hands.left);
-    const rightArm = this.limb("arm", "right", body, scale, handGoal(bodyChannels, "right"), this.hands.right);
-    const leftLeg = this.limb("leg", "left", body, scale, footGoal(bodyChannels, "left"), this.feet.left);
-    const rightLeg = this.limb("leg", "right", body, scale, footGoal(bodyChannels, "right"), this.feet.right);
+    const leftArm = this.limb("arm", "left", bodyTransform, scale, handGoal(body, "left"), this.hands.left);
+    const rightArm = this.limb("arm", "right", bodyTransform, scale, handGoal(body, "right"), this.hands.right);
+    const leftLeg = this.limb("leg", "left", bodyTransform, scale, footGoal(body, "left"), this.feet.left);
+    const rightLeg = this.limb("leg", "right", bodyTransform, scale, footGoal(body, "right"), this.feet.right);
 
     const bubbleLocal = { x: 82 + this.speechEase.value * 18, y: -98 - this.speechEase.value * 14 };
-    const bubbleWorld = transformPoint(bubbleLocal, body);
-    const layout = layoutSpeech(this.speech, this.speechEase.value, bodyChannels.bubbleEmphasis);
+    const bubbleWorld = transformPoint(bubbleLocal, bodyTransform);
+    const layout = layoutSpeech(this.speech, this.speechEase.value, body.bubbleEmphasis);
 
     return {
       state: this.getState(),
       emotion: this.getEmotion(),
       speech: this.speech,
-      body,
+      body: bodyTransform,
       leftArm,
       rightArm,
       leftLeg,
@@ -243,13 +211,17 @@ export class Rivi implements Character {
         attach: { x: this.censorAttach.x, y: this.censorAttach.y },
       },
       face: {
-        ...faceChannels,
-        eyeOpen: faceChannels.eyeOpen * (1 - blink),
+        ...face,
+        eyeOpen: face.eyeOpen * (1 - blink),
+        leftEye: eyeFrame(pose.leftEye!, blink),
+        rightEye: eyeFrame(pose.rightEye!, blink),
+        leftBrow: pose.leftBrow!.raise,
+        rightBrow: pose.rightBrow!.raise,
       },
       bubble: {
         x: bubbleWorld.x,
         y: bubbleWorld.y,
-        rotation: -0.3 + body.rotation,
+        rotation: -0.3 + bodyTransform.rotation,
         width: layout.width,
         height: layout.height,
         radius: layout.radius,
@@ -260,14 +232,7 @@ export class Rivi implements Character {
     };
   }
 
-  subscribe(listener: () => void): () => void {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  }
-
-  private context(): SampleContext {
+  protected context(): SampleContext {
     return {
       time: this.time,
       speech: this.speech,
@@ -317,7 +282,4 @@ export class Rivi implements Character {
     return offsetToward(root, override.direction, fullReach * COMFORTABLE_REACH);
   }
 
-  private emit(): void {
-    for (const listener of this.listeners) listener();
-  }
 }

@@ -1,38 +1,18 @@
-import { useEffect, useState, type CSSProperties } from "react";
-import type { Character } from "../character.js";
-import type { CharacterFrame } from "../frame.js";
+import { type CSSProperties } from "react";
+import type { Rivi } from "./rivi.js";
+import { useCharacterFrame } from "../use-character-frame.js";
 import type { Vec2 } from "../vec.js";
 import { Arm, BellyPlate, BodyShape, Face, Leg, SpeechBubble, bodyTransform } from "./parts.js";
 import { CENSOR_GRID, tableLocalTransform } from "./table.js";
 import { RIVI_VIEWBOX, riviViewBoxAttr } from "./view-box.js";
 
-export function RiviView({
-  character,
-  className,
-}: {
-  character: Character;
+export interface RiviViewProps {
+  character: Rivi;
   className?: string;
-}) {
-  const [frame, setFrame] = useState<CharacterFrame>(() => character.getFrame());
+}
 
-  useEffect(() => {
-    let frameId = 0;
-    let last = performance.now();
-    const unsubscribe = character.subscribe(() => {
-      setFrame(character.getFrame());
-    });
-    const loop = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      character.tick(dt);
-      frameId = requestAnimationFrame(loop);
-    };
-    frameId = requestAnimationFrame(loop);
-    return () => {
-      cancelAnimationFrame(frameId);
-      unsubscribe();
-    };
-  }, [character]);
+export function RiviView({ character, className }: RiviViewProps) {
+  const frame = useCharacterFrame(character);
 
   const plateTransform = tableLocalTransform(frame.body, frame.table.offset, frame.table.rotation);
 

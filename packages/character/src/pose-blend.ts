@@ -1,5 +1,4 @@
 import { clamp, easeInOut } from "popmotion";
-import { createMachine, interpret, state, transition } from "robot3";
 import type { SampleContext } from "./channels.js";
 
 export interface PoseClip<T> {
@@ -9,34 +8,15 @@ export interface PoseClip<T> {
   sample(ctx: SampleContext): T;
 }
 
-interface PoseMachine {
-  readonly machine: { current: string };
-  send(event: string): void;
-}
-
-/**
- * Any registered clip can transition to any other.
- * robot3 owns the transitions. popmotion eases the mix on the shared clock.
- */
 export function createPoseBlend<T>(
   clips: readonly PoseClip<T>[],
   initialId: string,
   mixPose: (from: T, to: T, t: number) => T,
+  resolve?: (id: string) => PoseClip<T> | undefined,
 ) {
   const byId = new Map(clips.map((clip) => [clip.id, clip]));
   const initial = byId.get(initialId);
   if (!initial) throw new Error(`Unknown clip "${initialId}"`);
-
-  const ordered = [initialId, ...clips.map((clip) => clip.id).filter((id) => id !== initialId)];
-  const states: Record<string, ReturnType<typeof state>> = {};
-  for (const id of ordered) {
-    const transitions = ordered.filter((other) => other !== id).map((other) => transition(other, other));
-    states[id] = state(...transitions);
-  }
-
-  const machine = createMachine(initialId, states);
-  const start = interpret as (value: unknown, onChange: () => void) => PoseMachine;
-  const service = start(machine, () => undefined);
 
   let clock = 0;
   const sampler = (clip: PoseClip<T>, enteredAt: number) => (ctx: SampleContext): T =>
@@ -44,17 +24,19 @@ export function createPoseBlend<T>(
   let sampleTo = sampler(initial, 0);
   let sampleFrom = sampleTo;
   let toId = initialId;
+  let currentClip = initial;
   let elapsed = 0;
   let duration = initial.blendDuration;
   let blending = false;
 
   return {
     getId(): string {
-      return service.machine.current;
+      return toId;
     },
     set(id: string): void {
-      if (!byId.has(id)) throw new Error(`Unknown clip "${id}"`);
-      if (id === toId) return;
+      const next = resolve ? resolve(id) : byId.get(id);
+      if (!next) throw new Error(`Unknown clip "${id}"`);
+      if (id === toId && next === currentClip) return;
       const previousTo = sampleTo;
       if (blending) {
         const previousFrom = sampleFrom;
@@ -64,13 +46,10 @@ export function createPoseBlend<T>(
         sampleFrom = (ctx) => previousTo(ctx);
       }
       toId = id;
-      sampleTo = sampler(byId.get(id)!, clock);
-      service.send(id);
-      if (service.machine.current !== id) {
-        throw new Error(`State machine did not enter "${id}"`);
-      }
+      currentClip = next;
+      sampleTo = sampler(next, clock);
       elapsed = 0;
-      duration = byId.get(id)?.blendDuration ?? duration;
+      duration = next.blendDuration;
       blending = duration > 0;
     },
     tick(dt: number): void {

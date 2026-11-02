@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import {
+  Animation,
+  Character,
+  Emotion,
+  Pip,
+  PipView,
   RIVI_EMOTIONS,
   RIVI_STATES,
   RIVI_VIEWBOX,
@@ -8,9 +13,31 @@ import {
   tableRestCenter,
   type RiviEmotionId,
   type RiviStateId,
+  type SampleContext,
+  type SemanticPose,
   type Side,
   type Vec2,
 } from "rivi";
+
+class Greeting extends Animation {
+  readonly id = "demo-greeting";
+  readonly label = "Greeting";
+  sample({ time }: SampleContext): SemanticPose {
+    return { leftHand: { y: -10 - Math.sin(time * 5) * 6 }, tail: { angle: Math.sin(time * 5) * 22 } };
+  }
+}
+class PipGreeting extends Greeting {
+  override sample({ time }: SampleContext): SemanticPose {
+    return { leftHand: { y: -15 - Math.sin(time * 7) * 8 }, tail: { angle: Math.sin(time * 7) * 35 } };
+  }
+}
+class Bright extends Emotion {
+  readonly id = "demo-bright";
+  readonly label = "Bright";
+  sample(): SemanticPose { return { leftEye: { open: 0.7 }, rightEye: { open: 0.7 }, mouth: { smile: 0.9 } }; }
+}
+if (!new Rivi().getAnimations().some(({ id }) => id === "demo-greeting")) Character.registerAnimation(new Greeting());
+if (!new Rivi().getEmotions().some(({ id }) => id === "demo-bright")) Character.registerEmotion(new Bright());
 
 const VIEW_BOX = `${RIVI_VIEWBOX.minX} ${RIVI_VIEWBOX.minY} ${RIVI_VIEWBOX.width} ${RIVI_VIEWBOX.height}`;
 
@@ -55,9 +82,11 @@ const BACKGROUND_PRESETS = [
 
 export function App() {
   const [rivi] = useState(() => new Rivi());
+  const [pip] = useState(() => new Pip());
+  const [pipVariation, setPipVariation] = useState(false);
   const [frame, setFrame] = useState(() => rivi.getFrame());
-  const [stateId, setStateId] = useState<RiviStateId>("shy");
-  const [emotionId, setEmotionId] = useState<RiviEmotionId>("shy");
+  const [stateId, setStateId] = useState<string>("shy");
+  const [emotionId, setEmotionId] = useState<string>("shy");
   const [speech, setSpeech] = useState("");
   const [hand, setHand] = useState<Side>("right");
   const [directions, setDirections] = useState<Record<Side, Vec2 | null>>({ left: null, right: null });
@@ -84,13 +113,13 @@ export function App() {
 
   function chooseState(id: RiviStateId) {
     setStateId(id);
-    rivi.setState(id);
+    rivi.play(id);
     chooseEmotion(MOTION_EMOTIONS[id]);
   }
 
   function chooseEmotion(id: RiviEmotionId) {
     setEmotionId(id);
-    rivi.setEmotion(id);
+    rivi.express(id);
   }
 
   function updateSpeech(value: string) {
@@ -256,6 +285,23 @@ export function App() {
       <aside className="panel">
         <h1>Rivi</h1>
         <p className="hint">Character space is y-down. +x is screen right, the character&apos;s left.</p>
+
+        <section>
+          <h2>Shared animation</h2>
+          <PipView character={pip} className="pip-preview" />
+          <div className="choices">
+            <button type="button" onClick={() => {
+              rivi.play("demo-greeting"); pip.play("demo-greeting");
+              rivi.express("demo-bright"); pip.express("demo-bright");
+              setStateId("demo-greeting"); setEmotionId("demo-bright");
+            }}>Greet together</button>
+            <button type="button" disabled={pipVariation} onClick={() => {
+              pip.registerAnimation(new PipGreeting());
+              pip.play("demo-greeting");
+              setPipVariation(true);
+            }}>Use Pip's variation</button>
+          </div>
+        </section>
 
         <section>
           <h2>Motion</h2>
@@ -443,8 +489,8 @@ export function App() {
 }
 
 function readout(
-  stateId: RiviStateId,
-  emotionId: RiviEmotionId,
+  stateId: string,
+  emotionId: string,
   speech: string,
   directions: Record<Side, Vec2 | null>,
   targets: Targets,
@@ -455,8 +501,8 @@ function readout(
 ): string {
   const said = speech.trim().length > 0 ? speech : null;
   return [
-    `rivi.setState(${JSON.stringify(stateId)})`,
-    `rivi.setEmotion(${JSON.stringify(emotionId)})`,
+    `rivi.play(${JSON.stringify(stateId)})`,
+    `rivi.express(${JSON.stringify(emotionId)})`,
     `rivi.say(${said === null ? "null" : JSON.stringify(said)})`,
     `rivi.setHandDirection("left", ${formatVec(directions.left)})`,
     `rivi.setHandDirection("right", ${formatVec(directions.right)})`,

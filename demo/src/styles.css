@@ -261,3 +261,5 @@ input:not([type]) {
     border-top: 1px solid #2a2740;
   }
 }
+
+.pip-preview { display: block; width: 150px; height: 165px; margin: 0 auto; }

@@ -73,9 +73,7 @@ export function BellyPlate() {
 }
 
 export function Face({ face }: { face: FaceFrame }) {
-  const open = Math.max(0.06, face.eyeOpen) * (1 - face.squint * 0.42);
-  const rx = EYE_RX * face.eyeScaleX;
-  const ry = EYE_RY * face.eyeScaleY * open;
+  const fallback = { open: face.eyeOpen, scaleX: face.eyeScaleX, scaleY: face.eyeScaleY, lookX: face.lookX, lookY: face.lookY, squint: face.squint };
   return (
     <g data-part="face">
       {face.blush > 0.02 ? (
@@ -84,31 +82,22 @@ export function Face({ face }: { face: FaceFrame }) {
           <ellipse cx={52} cy={16 + face.lookY * 0.2} rx={14} ry={8} />
         </g>
       ) : null}
-      <Brows face={face} />
-      <g data-part="eyes" fill={INK} opacity={1 - Math.max(0, Math.min(1, (face.squint - 0.35) / 0.45))}>
-        <ellipse cx={-EYE_X + face.lookX} cy={EYE_Y + face.lookY} rx={rx} ry={ry} />
-        <ellipse cx={EYE_X + face.lookX} cy={EYE_Y + face.lookY} rx={rx} ry={ry} />
-      </g>
-      <g data-part="smiling-eyes" fill="none" stroke={INK} strokeWidth={5} strokeLinecap="round"
-        opacity={Math.max(0, Math.min(1, (face.squint - 0.35) / 0.45))}>
-        <path d={`M ${-EYE_X - 11} ${EYE_Y + 2} Q ${-EYE_X} ${EYE_Y - 12} ${-EYE_X + 11} ${EYE_Y + 2}`} />
-        <path d={`M ${EYE_X - 11} ${EYE_Y + 2} Q ${EYE_X} ${EYE_Y - 12} ${EYE_X + 11} ${EYE_Y + 2}`} />
-      </g>
+      <Eye x={-EYE_X} eye={face.rightEye ?? fallback} brow={face.rightBrow ?? face.browRaise} />
+      <Eye x={EYE_X} eye={face.leftEye ?? fallback} brow={face.leftBrow ?? face.browRaise} />
       <Mouth face={face} />
     </g>
   );
 }
 
-function Brows({ face }: { face: FaceFrame }) {
-  if (Math.abs(face.browRaise) < 0.18) return null;
-  const y = EYE_Y - 18 - face.browRaise * 5;
-  const arch = face.browRaise * 7;
-  return (
-    <g data-part="brows" fill="none" stroke={INK} strokeWidth={4.5} strokeLinecap="round">
-      <path d={`M ${n(-EYE_X - 14)} ${n(y)} Q ${n(-EYE_X)} ${n(y - arch)} ${n(-EYE_X + 14)} ${n(y)}`} />
-      <path d={`M ${n(EYE_X - 14)} ${n(y)} Q ${n(EYE_X)} ${n(y - arch)} ${n(EYE_X + 14)} ${n(y)}`} />
-    </g>
-  );
+function Eye({ x, eye, brow }: { x: number; eye: NonNullable<FaceFrame["leftEye"]>; brow: number }) {
+  const smile = Math.max(0, Math.min(1, (eye.squint - 0.35) / 0.45));
+  const open = Math.max(0.06, eye.open) * (1 - eye.squint * 0.42);
+  const y = EYE_Y - 18 - brow * 5;
+  return <g>
+    {Math.abs(brow) >= 0.18 ? <path d={`M ${n(x - 14)} ${n(y)} Q ${n(x)} ${n(y - brow * 7)} ${n(x + 14)} ${n(y)}`} fill="none" stroke={INK} strokeWidth={4.5} strokeLinecap="round" /> : null}
+    <ellipse cx={x + eye.lookX} cy={EYE_Y + eye.lookY} rx={EYE_RX * eye.scaleX} ry={EYE_RY * eye.scaleY * open} fill={INK} opacity={1 - smile} />
+    <path d={`M ${x - 11} ${EYE_Y + 2} Q ${x} ${EYE_Y - 12} ${x + 11} ${EYE_Y + 2}`} fill="none" stroke={INK} strokeWidth={5} strokeLinecap="round" opacity={smile} />
+  </g>;
 }
 
 function Mouth({ face }: { face: FaceFrame }) {

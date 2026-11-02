@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { Animation, Character, Emotion, Pip, Rivi, type SemanticPose } from "../src/index";
+
+class Greeting extends Animation {
+  readonly id = "test-shared-greeting"; readonly label = "Greeting";
+  sample(): SemanticPose { return { leftHand: { y: -12 }, tail: { angle: 30 }, extraHand: { x: 20 } }; }
+}
+class Variation extends Greeting {
+  override sample(): SemanticPose { return { leftHand: { y: -25 }, tail: { angle: -20 } }; }
+}
+class Wink extends Emotion {
+  readonly id = "test-shared-wink"; readonly label = "Wink";
+  sample(): SemanticPose { return { leftEye: { open: 0.1 }, leftBrow: { raise: 0.8 } }; }
+}
+
+describe("semantic character API", () => {
+  it("registers reusable clips at runtime, ignores missing elements and resolves local overrides", () => {
+    const rivi = new Rivi();
+    const pip = new Pip();
+    const other = new Pip();
+    Character.registerAnimation(new Greeting());
+    Character.registerEmotion(new Wink());
+    expect(rivi.getAnimations().some((clip) => clip.id === "test-shared-greeting")).toBe(true);
+    expect(() => Character.registerAnimation(new Greeting())).toThrow(/already registered/);
+    rivi.play("test-shared-greeting"); pip.play("test-shared-greeting"); other.play("test-shared-greeting");
+    rivi.express("test-shared-wink"); pip.express("test-shared-wink");
+    rivi.tick(1); pip.tick(1); other.tick(1);
+    expect(pip.getFrame().elements.tail!.angle).toBeCloseTo(30);
+    expect(pip.getFrame().elements.leftHand!.y).toBeCloseTo(-12);
+    expect(pip.getFrame().elements.rightHand!.y).toBe(0);
+    expect(pip.getFrame().elements.extraHand).toBeUndefined();
+    expect(rivi.getFrame().face.leftEye!.open).toBeCloseTo(0.1);
+    expect(rivi.getFrame().face.rightEye!.open).toBeCloseTo(1);
+    expect(rivi.getFrame().face.leftBrow).toBeCloseTo(0.8);
+    expect(pip.getFrame().elements.leftEye!.open).toBeCloseTo(0.1);
+    expect(pip.getFrame().elements.rightEye!.open).toBeCloseTo(1);
+    pip.registerAnimation(new Variation());
+    expect(() => pip.registerAnimation(new Variation())).toThrow(/already registered/);
+    pip.play("test-shared-greeting"); pip.tick(1);
+    expect(pip.getFrame().elements.tail!.angle).toBeCloseTo(-20);
+    expect(other.getFrame().elements.tail!.angle).toBeCloseTo(30);
+    expect(() => pip.play("missing")).toThrow(/Unknown clip/);
+    expect(pip.getAnimation()).toBe("test-shared-greeting");
+  });
+
+  it("lets a new rig expose additional named elements without changing the base API", () => {
+    class Rest extends Animation {
+      readonly id = "rest"; readonly label = "Rest";
+      sample(): SemanticPose { return {}; }
+    }
+    class Neutral extends Emotion {
+      readonly id = "neutral"; readonly label = "Neutral";
+      sample(): SemanticPose { return {}; }
+    }
+    class ExtraHandCharacter extends Character<SemanticPose> {
+      readonly id = "extra"; readonly name = "Extra";
+      constructor() { super({ extraHand: { x: 0, y: 0 } }, [new Rest()], [new Neutral()], "rest", "neutral"); }
+      getFrame(): SemanticPose { return this.samplePose(); }
+    }
+    const character = new ExtraHandCharacter();
+    character.registerAnimation(new Greeting());
+    character.play("test-shared-greeting"); character.tick(1);
+    expect(character.getFrame().extraHand!.x).toBe(20);
+    expect(character.getFrame().extraHand!.y).toBe(0);
+    expect(character.getFrame().leftHand).toBeUndefined();
+  });
+
+  it("blends a running custom clip without snapping when interrupted", () => {
+    class Move extends Animation {
+      readonly label = "Move";
+      constructor(readonly id: string, private readonly y: number) { super(); }
+      sample(): SemanticPose { return { leftHand: { y: this.y } }; }
+    }
+    const pip = new Pip();
+    pip.registerAnimation(new Move("a", -10));
+    pip.registerAnimation(new Move("b", -20));
+    pip.play("a"); pip.tick(0.175);
+    const before = pip.getFrame().elements.leftHand!.y;
+    pip.play("b");
+    expect(pip.getFrame().elements.leftHand!.y).toBeCloseTo(before!);
+    pip.tick(0.35);
+    expect(pip.getFrame().elements.leftHand!.y).toBeCloseTo(-20);
+  });
+});

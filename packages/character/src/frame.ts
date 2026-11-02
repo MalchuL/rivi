@@ -7,7 +7,20 @@ export interface LimbFrame {
   readonly points: readonly Vec2[];
 }
 
+export interface EyeFrame {
+  readonly open: number;
+  readonly scaleX: number;
+  readonly scaleY: number;
+  readonly lookX: number;
+  readonly lookY: number;
+  readonly squint: number;
+}
+
 export interface FaceFrame {
+  readonly leftEye?: EyeFrame;
+  readonly rightEye?: EyeFrame;
+  readonly leftBrow?: number;
+  readonly rightBrow?: number;
   readonly eyeOpen: number;
   readonly eyeScaleX: number;
   readonly eyeScaleY: number;
