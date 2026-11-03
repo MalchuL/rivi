@@ -6,7 +6,7 @@ export { Rig, Control, BodyControl, FaceControl, EyeControl, BrowControl, MouthC
 export type { ControlOptions, LimbSolveOptions } from "./controls.js";
 export type { Vec2 } from "./vec.js";
 export type { Side, BodyChannels, FaceChannels, SampleContext } from "./channels.js";
-export type { CharacterFrame, LimbFrame, EyeFrame, FaceFrame, BubbleFrame, TableFrame, CensorFrame } from "./frame.js";
+export type { CharacterFrame, LimbFrame, EyeFrame, FaceFrame, BubbleFrame, CensorFrame } from "./frame.js";
 export type { RiviStateId } from "./rivi/states.js";
 export type { RiviEmotionId } from "./rivi/emotions.js";
 
@@ -30,7 +30,7 @@ export { RIVI_ACTIONS, RiviAction } from "./rivi/actions.js";
 export type { RiviVisual, RiviVisualAnchor, RiviVisualKind } from "./rivi/actions.js";
 
 // Reusable SVG objects; render inside an SVG with an appropriate transform.
-export { RiviBook, RiviBulb, RiviCoffee, RiviGift, RiviHeadphones, RiviPencil, RiviPhone, RiviUmbrella, RiviWand } from "./rivi/Objects.js";
+export { RiviBlock, RiviBook, RiviBulb, RiviCoffee, RiviGift, RiviHeadphones, RiviPencil, RiviPhone, RiviUmbrella, RiviWand } from "./rivi/Objects.js";
 export type { RiviObjectProps } from "./rivi/Objects.js";
 export { RiviFrost, RiviHeat, RiviRain, RiviSnow, RiviStorm, RiviWind } from "./rivi/Weather.js";
 export type { RiviStormProps } from "./rivi/Weather.js";

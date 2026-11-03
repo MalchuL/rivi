@@ -12,7 +12,6 @@ import {
   RIVI_VIEWBOX,
   Rivi,
   RiviView,
-  tableRestCenter,
   type RiviEmotionId,
   type RiviStateId,
   type SampleContext,
@@ -104,17 +103,11 @@ export function App() {
   const [hand, setHand] = useState<Side>("right");
   const [directions, setDirections] = useState<Record<Side, Vec2 | null>>({ left: null, right: null });
   const [targets, setTargets] = useState<Targets>(EMPTY_TARGETS);
-  const [tableOffset, setTableOffset] = useState<Vec2>({ x: 0, y: 0 });
-  const [tableDegrees, setTableDegrees] = useState(0);
-  const [censorVisible, setCensorVisible] = useState(false);
-  const [censorAttach, setCensorAttach] = useState<Vec2>({ x: 0, y: 84 });
   const [stageColor, setStageColor] = useState("#000000");
   const [stageImage, setStageImage] = useState<string | null>(null);
   const [ik, setIk] = useState(true);
   const imageUrl = useRef<string | null>(null);
   const imageInput = useRef<HTMLInputElement>(null);
-  const tableGrab = useRef<Vec2 | null>(null);
-  const censorGrab = useRef<Vec2 | null>(null);
 
   useEffect(() => {
     return () => {
@@ -178,52 +171,6 @@ export function App() {
     rivi.rig.foot("right")!.setPole(null);
   }
 
-  function dragTable(pointer: Vec2, starting: boolean) {
-    const live = rivi.getFrame();
-    const rest = tableRestCenter(live.body);
-    if (starting) {
-      tableGrab.current = {
-        x: pointer.x - rest.x - live.table.offset.x,
-        y: pointer.y - rest.y - live.table.offset.y,
-      };
-    }
-    const grab = tableGrab.current;
-    if (!grab) return;
-    const next = { x: pointer.x - grab.x - rest.x, y: pointer.y - grab.y - rest.y };
-    setTableOffset(next);
-    rivi.setTableOffset(next);
-  }
-
-  function rotateTable(degrees: number) {
-    const radians = Math.round(((degrees * Math.PI) / 180) * 1000) / 1000;
-    setTableDegrees(degrees);
-    rivi.setTableRotation(radians);
-  }
-
-  function resetTable() {
-    setTableOffset({ x: 0, y: 0 });
-    setTableDegrees(0);
-    rivi.setTableOffset({ x: 0, y: 0 });
-    rivi.setTableRotation(0);
-  }
-
-  function showCensor(visible: boolean) {
-    setCensorVisible(visible);
-    rivi.setCensorVisible(visible);
-  }
-
-  function dragCensor(pointer: Vec2, starting: boolean) {
-    if (starting) {
-      const attach = rivi.getFrame().censor.attach;
-      censorGrab.current = { x: pointer.x - attach.x, y: pointer.y - attach.y };
-    }
-    const grab = censorGrab.current;
-    if (!grab) return;
-    const next = { x: pointer.x - grab.x, y: pointer.y - grab.y };
-    setCensorAttach(next);
-    rivi.setCensorAttach(next);
-  }
-
   function replaceImage(next: string | null) {
     if (imageUrl.current) URL.revokeObjectURL(imageUrl.current);
     imageUrl.current = next;
@@ -259,12 +206,6 @@ export function App() {
     leftKnee: targets.leftKnee ?? midpoint(frame.leftLeg.points),
     rightKnee: targets.rightKnee ?? midpoint(frame.rightLeg.points),
   };
-  const plateRest = tableRestCenter(frame.body);
-  const plateCenter = {
-    x: plateRest.x + frame.table.offset.x,
-    y: plateRest.y + frame.table.offset.y,
-  };
-
   const stageStyle: CSSProperties = {
     backgroundColor: stageColor,
     backgroundImage: stageImage ? `url("${stageImage}")` : "none",
@@ -291,10 +232,6 @@ export function App() {
                 <IkHandle variant="joint" label="Right elbow" point={polePoint.rightElbow} onDrag={(point) => placePole("rightElbow", point)} />
                 <IkHandle variant="joint" label="Left knee" point={polePoint.leftKnee} onDrag={(point) => placePole("leftKnee", point)} />
                 <IkHandle variant="joint" label="Right knee" point={polePoint.rightKnee} onDrag={(point) => placePole("rightKnee", point)} />
-                <IkHandle variant="plate" label="Move table" point={plateCenter} onDrag={dragTable} />
-                {censorVisible ? (
-                  <IkHandle variant="censor" label="Censor attach point" point={censorAttach} onDrag={dragCensor} />
-                ) : null}
               </g>
             ) : null}
           </svg>
@@ -323,7 +260,7 @@ export function App() {
 
         <section>
           <h2>Motion</h2>
-          <p className="hint">Choose a loop or play a short action. Actions return to the previous loop.</p>
+          <p className="hint">Choose a loop or play an action. Actions return to the previous loop.</p>
           <label htmlFor="motion-search">Search motions</label>
           <input id="motion-search" value={motionSearch} onChange={(event) => setMotionSearch(event.target.value)} placeholder="Search motions" />
           {[
@@ -396,8 +333,7 @@ export function App() {
         <section>
           <h2>Inverse kinematics</h2>
           <p className="hint">
-            Teal handles move a hand or foot. Gold handles aim the elbow or knee. Lavender moves the plate, and
-            pink moves the censor while it is shown.
+            Teal handles move a hand or foot. Gold handles aim the elbow or knee.
           </p>
           <div className="row">
             <label className="check">
@@ -408,42 +344,6 @@ export function App() {
               Reset targets
             </button>
           </div>
-        </section>
-
-        <section>
-          <h2>Table</h2>
-          <p className="hint">Drag the lavender handle. It hides with Draggable targets. Rotation is degrees from the current orientation.</p>
-          <label className="grow table-rotation" htmlFor="table-rotation">
-            Rotation ({tableDegrees}°)
-            <input
-              id="table-rotation"
-              className="slider"
-              type="range"
-              min={-180}
-              max={180}
-              step={1}
-              value={tableDegrees}
-              onChange={(event) => rotateTable(Number(event.target.value))}
-            />
-          </label>
-          <div className="choices">
-            <button type="button" onClick={resetTable}>
-              Reset
-            </button>
-          </div>
-        </section>
-
-        <section>
-          <h2>Censor</h2>
-          <p className="hint">The pink handle moves the attach point and hides with Draggable targets.</p>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={censorVisible}
-              onChange={(event) => showCensor(event.target.checked)}
-            />
-            Show censor
-          </label>
         </section>
 
         <section>
@@ -495,10 +395,6 @@ export function App() {
               speech,
               directions,
               targets,
-              tableOffset,
-              tableDegrees,
-              censorVisible,
-              censorAttach,
             )}
           </pre>
         </section>
@@ -513,10 +409,6 @@ function readout(
   speech: string,
   directions: Record<Side, Vec2 | null>,
   targets: Targets,
-  tableOffset: Vec2,
-  tableDegrees: number,
-  censorVisible: boolean,
-  censorAttach: Vec2,
 ): string {
   const said = speech.trim().length > 0 ? speech : null;
   return [
@@ -533,16 +425,7 @@ function readout(
     `rivi.rig.foot("right")!.setTarget(${formatVec(targets.rightFoot)})`,
     `rivi.rig.foot("left")!.setPole(${formatVec(targets.leftKnee)})`,
     `rivi.rig.foot("right")!.setPole(${formatVec(targets.rightKnee)})`,
-    `rivi.setTableOffset(${formatVec(tableOffset)})`,
-    `rivi.setTableRotation(${formatRadians(tableDegrees)})`,
-    `rivi.setCensorVisible(${censorVisible})`,
-    `rivi.setCensorAttach(${formatVec(censorAttach)})`,
   ].join("\n");
-}
-
-function formatRadians(degrees: number): string {
-  const radians = Math.round(((degrees * Math.PI) / 180) * 1000) / 1000;
-  return String(radians);
 }
 
 function formatVec(value: Vec2 | null): string {
@@ -586,14 +469,12 @@ function IkHandle({
 }: {
   point: Vec2;
   label: string;
-  variant: "end" | "joint" | "plate" | "censor";
+  variant: "end" | "joint";
   onDrag: (point: Vec2, starting: boolean) => void;
 }) {
   const appearance = {
     end: { r: 11, fill: "#5cbdb3" },
     joint: { r: 8, fill: "#f0c14e" },
-    plate: { r: 14, fill: "#b5a9ef" },
-    censor: { r: 8, fill: "#e07a9a" },
   }[variant];
   return (
     <circle

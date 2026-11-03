@@ -75,10 +75,6 @@ input {
   width: 100%;
 }
 
-.table-rotation {
-  margin-top: 10px;
-}
-
 .color-pick,
 .file-pick {
   position: relative;

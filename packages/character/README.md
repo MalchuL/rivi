@@ -65,20 +65,21 @@ Both clip kinds define `id`, `label`, and `sample(context)`. Override `blendDura
 
 ## Rivi actions and visual effects
 
-Rivi includes 10 looping states and 55 short actions, grouped as Expressions, Conversation, Comedy, Aggressive, Props, and Weather. Use `rivi.getAnimations()` to discover IDs, labels, categories, and durations. For example:
+Rivi includes 10 looping states and 56 actions, grouped as Expressions, Conversation, Comedy, Aggressive, Props, and Weather. Use `rivi.getAnimations()` to discover IDs, labels, categories, and durations. For example:
 
 ```ts
 rivi.play("idle");
 rivi.play("fart");       // Plays once, then returns to idle.
 rivi.play("angry-fart"); // Interrupts the current action and remains visibly distinct.
 rivi.play("snow");       // Plays a weather reaction with falling snow.
+rivi.play("reveal-block"); // Brings in, lifts, and puts away the block over 13 seconds.
 ```
 
 Actions restore the last selected loop when complete. Calling `play` on the same action restarts it; selecting another action interrupts it, and selecting a loop replaces the return destination. Large `tick()` calls carry remaining time into the restored loop. The caller-selected emotion remains unchanged: Rivi's actions temporarily override the facial properties they animate, then return to that emotion.
 
 Set an `Animation` subclass's `duration` to a positive number of seconds to make a custom one-shot; omit it for a loop or caller-controlled clip. `RiviAction` additionally defines `visuals(context)`, which returns typed `RiviVisual` descriptions. The `RiviView` renders these SVG visuals; hand-anchored props follow the solved hand even when an application sets an IK target. The `world` anchor keeps environmental effects fixed in character-space instead of following the body. Visuals fade out briefly on interruption and disappear when an action ends. Rivi's built-in actions may temporarily extend only the arm needed for a prop or gesture; direct hand targets keep normal reach limits. A Rivi action can call `pose.control("grounding").set({ weight, left, right })` (0–1) to control overall and individual foot contact. Omitted foot contacts default to 1; explicit foot targets still take priority.
 
-Rivi's SVG objects are also available as React components, such as `RiviUmbrella`, `RiviBook`, `RiviGift`, `RiviBulb`, `RiviRain`, and `RiviStorm`. Render them inside an `<svg>` and position them with an SVG transform. Animated objects accept `progress` from 0 to 1; `RiviStorm` also accepts `thunder`. Held-object origins are documented on the components. The built-in `RiviView` positions them automatically.
+Rivi's SVG objects are also available as React components, such as `RiviBlock`, `RiviUmbrella`, `RiviBook`, `RiviGift`, `RiviBulb`, `RiviRain`, and `RiviStorm`. Render them inside an `<svg>` and position them with an SVG transform. Animated objects accept `progress` from 0 to 1; `RiviStorm` also accepts `thunder`. Held-object origins are documented on the components. The built-in `RiviView` positions them automatically.
 
 ## Rig controls
 
@@ -118,4 +119,4 @@ rivi.rig.face!.set({ x: -0.1 });
 rivi.rig.face!.clear();
 ```
 
-Rivi also owns its table offset/rotation and censor controls. Its character space is y-down, with the origin at the body center. `say(null)` or blank text clears speech.
+The `reveal-block` action shows the censor only while the block is raised, and removes it on interruption. The former table and censor setters are no longer available. Character space is y-down, with the origin at the body center. `say(null)` or blank text clears speech.

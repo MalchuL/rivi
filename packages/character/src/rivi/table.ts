@@ -17,16 +17,16 @@ export const TABLE_LOCAL = {
 
 export const TABLE_LOCAL_CENTER: Vec2 = BELLY_CENTER;
 
-/** Censor field in character space, about as wide as the table, centered on its attach point. */
+/** Censor field in body-local space, smaller than the block. */
 export const CENSOR_GRID = {
-  width: TABLE_LOCAL.width,
-  height: 60,
+  width: 78,
+  height: 42,
 } as const;
 
-/** Rest attach point: the table center while the body is at the origin. */
+/** Center of the lower body border in body-local coordinates. */
 export const DEFAULT_CENSOR_ATTACH: Vec2 = {
   x: TABLE_LOCAL_CENTER.x,
-  y: TABLE_LOCAL_CENTER.y,
+  y: 102,
 };
 
 export function tableRestCenter(body: CharacterFrame["body"]): Vec2 {

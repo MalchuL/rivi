@@ -3,6 +3,11 @@ export interface RiviObjectProps { progress: number }
 
 const INK = "#383053";
 
+/** A plate centered at the origin, held at its left and right edges. */
+export function RiviBlock() {
+  return <g data-object="block" data-part="belly"><rect x="-50" y="-26" width="100" height="52" rx="18" fill="#b5a9ef" stroke={INK} strokeWidth="10" /></g>;
+}
+
 /** The origin is the point where Rivi holds the handle. */
 export function RiviUmbrella() {
   return <g data-object="umbrella" stroke={INK} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">

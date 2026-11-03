@@ -205,32 +205,6 @@ describe("Rivi", () => {
     );
   });
 
-  it("round-trips table offset, rotation, and censor visibility", () => {
-    const rivi = new Rivi();
-    expect(rivi.getFrame().table).toEqual({ offset: { x: 0, y: 0 }, rotation: 0 });
-    expect(rivi.getFrame().censor.visible).toBe(false);
-    expect(rivi.getFrame().censor.attach).toEqual({ x: 0, y: 84 });
-
-    const offset = { x: 12, y: -4 };
-    rivi.setTableOffset(offset);
-    rivi.setTableRotation(0.5);
-    rivi.setCensorVisible(true);
-    rivi.setCensorAttach({ x: 3, y: 90 });
-    offset.x = 99;
-
-    const frame = rivi.getFrame();
-    expect(frame.table.offset).toEqual({ x: 12, y: -4 });
-    expect(frame.table.rotation).toBe(0.5);
-    expect(frame.censor.visible).toBe(true);
-    expect(frame.censor.attach).toEqual({ x: 3, y: 90 });
-
-    rivi.setTableOffset({ x: 0, y: 0 });
-    rivi.setTableRotation(0);
-    rivi.setCensorVisible(false);
-    expect(rivi.getFrame().table).toEqual({ offset: { x: 0, y: 0 }, rotation: 0 });
-    expect(rivi.getFrame().censor.visible).toBe(false);
-  });
-
   it("reports the destination state immediately and keeps it after the blend", () => {
     const rivi = new Rivi();
     expect(rivi.getState()).toBe("shy");

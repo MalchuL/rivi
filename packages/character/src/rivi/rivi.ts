@@ -78,10 +78,6 @@ export class Rivi extends Character<CharacterFrame> {
   private fadingVisuals: readonly RiviVisual[] = [];
   private visualFadeElapsed = 0;
   private readonly speechEase = settledEase(0.32);
-  private tableOffset: Vec2 = { x: 0, y: 0 };
-  private tableRotation = 0;
-  private censorVisible = false;
-  private censorAttach: Vec2 = { x: DEFAULT_CENSOR_ATTACH.x, y: DEFAULT_CENSOR_ATTACH.y };
 
   override play(id: string): void {
     const previous = this.getAction();
@@ -103,26 +99,6 @@ export class Rivi extends Character<CharacterFrame> {
   getState(): string { return this.getAnimation(); }
   setState(id: string): void { this.play(id); }
   setEmotion(id: string): void { this.express(id); }
-
-  setTableOffset(offset: Vec2): void {
-    this.tableOffset = { x: offset.x, y: offset.y };
-    this.emit();
-  }
-
-  setTableRotation(radians: number): void {
-    this.tableRotation = radians;
-    this.emit();
-  }
-
-  setCensorVisible(visible: boolean): void {
-    this.censorVisible = visible;
-    this.emit();
-  }
-
-  setCensorAttach(point: Vec2): void {
-    this.censorAttach = { x: point.x, y: point.y };
-    this.emit();
-  }
 
   protected onTick(dt: number): void {
     if (this.fadingVisuals.length) {
@@ -179,11 +155,13 @@ export class Rivi extends Character<CharacterFrame> {
     const bubbleLocal = { x: 82 + this.speechEase.value * 18, y: -98 - this.speechEase.value * 14 };
     const bubbleWorld = transformPoint(bubbleLocal, bodyTransform);
     const layout = layoutSpeech(this.speech, this.speechEase.value, body.bubbleEmphasis);
+    const actionVisuals = action instanceof RiviAction ? action.visuals({ ...this.context(), time: this.getActionTime() }) : [];
+    const raisedBlock = actionVisuals.find((visual) => visual.kind === "block" && visual.anchor === "body" && visual.x === 0 && visual.y < DEFAULT_CENSOR_ATTACH.y && visual.opacity > 0.95);
 
     return {
       visuals: [
         ...this.fadingVisuals.map((visual) => ({ ...visual, opacity: visual.opacity * (1 - easeInOut(Math.min(1, this.visualFadeElapsed / 0.16))) })),
-        ...(action instanceof RiviAction ? action.visuals({ ...this.context(), time: this.getActionTime() }) : []),
+        ...actionVisuals,
       ],
       state: this.getState(),
       emotion: this.getEmotion(),
@@ -193,13 +171,9 @@ export class Rivi extends Character<CharacterFrame> {
       rightArm,
       leftLeg,
       rightLeg,
-      table: {
-        offset: { x: this.tableOffset.x, y: this.tableOffset.y },
-        rotation: this.tableRotation,
-      },
       censor: {
-        visible: this.censorVisible,
-        attach: { x: this.censorAttach.x, y: this.censorAttach.y },
+        visible: raisedBlock !== undefined,
+        attach: transformPoint(DEFAULT_CENSOR_ATTACH, bodyTransform),
       },
       face: {
         ...face,

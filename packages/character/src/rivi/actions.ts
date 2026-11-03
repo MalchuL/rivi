@@ -2,8 +2,9 @@ import { easeInOut, interpolate } from "popmotion";
 import { Animation, Pose } from "../semantic.js";
 import type { SampleContext } from "../channels.js";
 import { REST_BODY, armRest } from "./rig.js";
+import { DEFAULT_CENSOR_ATTACH } from "./table.js";
 
-export type RiviVisualKind = "gas" | "angryGas" | "tear" | "anger" | "heart" | "stars" | "sweat" | "spark" | "confetti" | "music" | "coffee" | "book" | "pencil" | "gift" | "wand" | "umbrella" | "rain" | "phone" | "sneeze" | "bubble" | "sleep" | "thumb" | "bulb" | "headphones" | "middleFinger" | "butt" | "knock" | "tongue" | "heat" | "frost" | "rainstorm" | "snow" | "wind" | "thunder";
+export type RiviVisualKind = "gas" | "angryGas" | "tear" | "anger" | "heart" | "stars" | "sweat" | "spark" | "confetti" | "music" | "coffee" | "book" | "pencil" | "gift" | "wand" | "umbrella" | "rain" | "phone" | "sneeze" | "bubble" | "sleep" | "thumb" | "bulb" | "headphones" | "middleFinger" | "butt" | "block" | "knock" | "tongue" | "heat" | "frost" | "rainstorm" | "snow" | "wind" | "thunder";
 export type RiviVisualAnchor = "body" | "leftHand" | "rightHand" | "world";
 export interface RiviVisual {
   readonly kind: RiviVisualKind;
@@ -499,4 +500,46 @@ const actions: readonly ActionDefinition[] = [
   { id: "phone-call", label: "Phone call", category: "Props", duration: 3, pose: { eye: 0.85, brow: 0.4, smile: 0.55, rx: 48, ry: -70, reach: 2 }, motion: { mouth: 0.25, y: 1.5 }, cycles: 4, prop: "phone", propAnchor: "rightHand", visual: "bubble" },
 ];
 
-export const RIVI_ACTIONS: readonly RiviAction[] = actions.map((action) => new AuthoredAction(action));
+class RevealBlock extends RiviAction {
+  readonly id = "reveal-block";
+  readonly label = "Lift the block";
+  readonly category = "Props";
+  readonly duration = 13;
+  override readonly blendDuration = 0.25;
+
+  private placement(time: number) {
+    const entrance = smooth((time - 0.8) / 0.7);
+    const exit = smooth((time - 10.2) / 0.9);
+    const lift = smooth((time - 4.8) / 1.2) * (1 - smooth((time - 8.5) / 1.2));
+    return {
+      x: -110 * (1 - entrance + exit),
+      y: DEFAULT_CENSOR_ATTACH.y - 58 * lift - 40 * (Math.sin(Math.PI * entrance) + Math.sin(Math.PI * exit)),
+      opacity: smooth((time - 0.25) / 0.35) * (1 - smooth((time - 12) / 0.7)),
+    };
+  }
+
+  sample({ time }: SampleContext): Pose {
+    const block = this.placement(time);
+    const rightGrip = smooth((time - 0.1) / 0.7) * (1 - smooth((time - 12) / 0.7));
+    const leftGrip = smooth((time - 0.85) / 0.65) * (1 - smooth((time - 10.2) / 0.65));
+    const pose = new Pose();
+    pose.control("grounding").set({ weight: 1 });
+    for (const [side, grip, edge] of [["left", leftGrip, 50], ["right", rightGrip, -50]] as const) {
+      const rest = side === "left" ? { x: REST_BODY.leftHandX, y: REST_BODY.leftHandY } : { x: REST_BODY.rightHandX, y: REST_BODY.rightHandY };
+      const root = armRest(side)[0]!;
+      const x = rest.x + (block.x + edge - rest.x) * grip;
+      const y = rest.y + (block.y - rest.y) * grip;
+      const reach = Math.min(2.5, Math.max(1, (Math.hypot(x - root.x, y - root.y) + 2) / 42));
+      pose.hand(side).move((x - rest.x) / 42, (y - rest.y) / 42);
+      pose.control(`${side}Arm`).set({ reach });
+    }
+    return pose;
+  }
+
+  visuals({ time }: SampleContext): readonly RiviVisual[] {
+    const block = this.placement(time);
+    return block.opacity > 0 ? [{ kind: "block", anchor: "body", x: block.x, y: block.y, scale: 1, rotation: 0, opacity: block.opacity, progress: time / this.duration }] : [];
+  }
+}
+
+export const RIVI_ACTIONS: readonly RiviAction[] = [...actions.map((action) => new AuthoredAction(action)), new RevealBlock()];

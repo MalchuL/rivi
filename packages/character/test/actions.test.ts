@@ -23,9 +23,9 @@ describe("Rivi action catalog", () => {
     const rivi = new Rivi();
     const catalog = rivi.getAnimations();
     expect(RIVI_STATES).toHaveLength(10);
-    expect(RIVI_ACTIONS).toHaveLength(55);
-    expect(new Set(catalog.map(({ id }) => id)).size).toBe(65);
-    expect(catalog.filter((clip) => clip.duration !== undefined)).toHaveLength(55);
+    expect(RIVI_ACTIONS).toHaveLength(56);
+    expect(new Set(catalog.map(({ id }) => id)).size).toBe(66);
+    expect(catalog.filter((clip) => clip.duration !== undefined)).toHaveLength(56);
     for (const action of RIVI_ACTIONS) {
       rivi.play(action.id);
       for (let step = 0; step < 24; step += 1) {
@@ -50,7 +50,7 @@ describe("Rivi action catalog", () => {
       const context = { time: action.duration * phase, speech: null, handDirection: { left: null, right: null } };
       return { pose: action.sample(context), visuals: action.visuals(context) };
     })));
-    expect(new Set(signatures).size).toBe(55);
+    expect(new Set(signatures).size).toBe(56);
   });
 
   it("returns to the last loop, preserves emotion and handles interruptions, replay and oversized ticks", () => {

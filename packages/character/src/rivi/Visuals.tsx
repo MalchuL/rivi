@@ -1,7 +1,7 @@
 import type { CharacterFrame } from "../frame.js";
 import type { RiviVisualKind } from "./actions.js";
 import { bodyTransform } from "./parts.js";
-import { RiviBook, RiviBulb, RiviCoffee, RiviGift, RiviHeadphones, RiviPencil, RiviPhone, RiviUmbrella, RiviWand } from "./Objects.js";
+import { RiviBlock, RiviBook, RiviBulb, RiviCoffee, RiviGift, RiviHeadphones, RiviPencil, RiviPhone, RiviUmbrella, RiviWand } from "./Objects.js";
 import { RiviFrost, RiviHeat, RiviRain, RiviSnow, RiviStorm, RiviWind } from "./Weather.js";
 
 interface VisualsProps { frame: CharacterFrame; layer: "behind" | "underArms" | "front" | "top" }
@@ -10,8 +10,8 @@ export function Visuals({ frame, layer }: VisualsProps) {
   return <g data-part="visuals" aria-hidden="true" pointerEvents="none">
     {frame.visuals.filter((visual) => {
       const behind = visual.kind === "gas" || visual.kind === "angryGas" || visual.kind === "confetti" || visual.kind === "rain" || visual.kind === "rainstorm" || visual.kind === "snow" || visual.kind === "wind" || visual.kind === "thunder";
-      return layer === "behind" ? behind : layer === "underArms" ? visual.kind === "butt"
-        : layer === "top" ? visual.kind === "umbrella" : !behind && visual.kind !== "butt" && visual.kind !== "umbrella";
+      return layer === "behind" ? behind : layer === "underArms" ? visual.kind === "butt" || visual.kind === "block"
+        : layer === "top" ? visual.kind === "umbrella" : !behind && visual.kind !== "butt" && visual.kind !== "block" && visual.kind !== "umbrella";
     }).map((visual, index) => {
       const anchor = visual.anchor === "leftHand" ? frame.leftArm.end : frame.rightArm.end;
       const faceEffect = visual.kind === "tear" || visual.kind === "tongue" || visual.kind === "bubble" || visual.kind === "sneeze";
@@ -92,6 +92,7 @@ function Art({ kind, progress }: { kind: RiviVisualKind; progress: number }) {
     case "snow": return <RiviSnow progress={progress} />;
     case "wind": return <RiviWind progress={progress} />;
     case "coffee": return <RiviCoffee />;
+    case "block": return <RiviBlock />;
     case "book": return <RiviBook />;
     case "pencil": return <RiviPencil />;
     case "gift": return <RiviGift progress={progress} />;
