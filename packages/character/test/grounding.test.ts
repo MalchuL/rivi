@@ -1,9 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { Rivi, RIVI_ACTIONS } from "../src/index";
+import { Rivi, RIVI_ACTIONS, RIVI_STATES } from "../src/index";
 
 const GROUND = 138;
 
 describe("grounded performances", () => {
+  it("keeps hands above the floor throughout built-in animations and live targets", () => {
+    for (const clip of [...RIVI_STATES, ...RIVI_ACTIONS]) {
+      const rivi = new Rivi();
+      rivi.play(clip.id);
+      const duration = "duration" in clip ? clip.duration : 5;
+      for (let time = 0; time < duration; time += 1 / 60) {
+        rivi.tick(1 / 60);
+        const { leftArm, rightArm } = rivi.getFrame();
+        for (const arm of [leftArm, rightArm]) {
+          expect(arm.end.y, `${clip.id} at ${time.toFixed(2)}`).toBeLessThanOrEqual(GROUND - 6 + 0.1);
+        }
+      }
+    }
+    const rivi = new Rivi();
+    rivi.rig.hand("left")!.setTarget({ x: 80, y: 200 });
+    rivi.tick(1);
+    expect(rivi.getFrame().leftArm.end.y).toBeLessThanOrEqual(GROUND - 6 + 0.1);
+  });
+
   it("keeps ordinary loops and grounded actions on the floor", () => {
     for (const id of ["idle", "talk", "wave", "think", "listen", "shy", "angry", "fart", "drink-coffee", "read-book", "phone-call"]) {
       const rivi = new Rivi(); rivi.play(id);

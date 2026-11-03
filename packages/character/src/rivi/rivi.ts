@@ -245,6 +245,7 @@ export class Rivi extends Character<CharacterFrame> {
     const target = { x: root.x + dx * extended, y: root.y + dy * extended };
     return override.solve({
       root, target, lengths, bend: transformPoint(bend, body),
+      ...(kind === "arm" ? { maxTargetY: GROUND_Y - 6 } : {}),
       bendSign: side === "left" ? (bendAmount >= 0.5 ? 1 : -1) : (bendAmount >= 0.5 ? -1 : 1),
       directionReach: segment * SEGMENT_COUNT * scale * (override.pole ? 0.74 : mix(0.74, 1, clamp(0, 1, armPose?.straight ?? 0))),
     });

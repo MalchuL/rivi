@@ -73,6 +73,8 @@ export interface LimbSolveOptions {
   /** When supplied, keep the bend on this side of the moving target. */
   readonly bendSign?: 1 | -1;
   readonly directionReach?: number;
+  /** Optional character-space lower limit for the resolved target. */
+  readonly maxTargetY?: number;
 }
 
 /** An IK effector. Targets and poles use character-space coordinates. */
@@ -93,7 +95,8 @@ export class LimbControl extends Control {
     const { root, target, lengths } = options;
     if (![root.x, root.y, target.x, target.y, options.bend.x, options.bend.y].every(Number.isFinite)
       || lengths.length < 2 || lengths.some((length) => !Number.isFinite(length) || length <= 0)
-      || (options.directionReach !== undefined && (!Number.isFinite(options.directionReach) || options.directionReach < 0))) {
+      || (options.directionReach !== undefined && (!Number.isFinite(options.directionReach) || options.directionReach < 0))
+      || (options.maxTargetY !== undefined && !Number.isFinite(options.maxTargetY))) {
       throw new Error("Invalid limb solve geometry");
     }
     const direction = this.direction;
@@ -105,7 +108,8 @@ export class LimbControl extends Control {
     const controlTarget = active ?? this.held;
     const weight = this.ease.value;
     if (weight <= 0) this.held = null;
-    const goal = controlTarget && weight > 0 ? { x: mix(target.x, controlTarget.x, weight), y: mix(target.y, controlTarget.y, weight) } : target;
+    const blended = controlTarget && weight > 0 ? { x: mix(target.x, controlTarget.x, weight), y: mix(target.y, controlTarget.y, weight) } : target;
+    const goal = options.maxTargetY === undefined ? blended : { ...blended, y: Math.min(blended.y, options.maxTargetY) };
     let bend = this.pole ?? options.bend;
     if (!this.pole && options.bendSign) {
       const dx = goal.x - root.x; const dy = goal.y - root.y;

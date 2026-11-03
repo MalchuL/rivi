@@ -495,7 +495,7 @@ const actions: readonly ActionDefinition[] = [
   { id: "frozen", label: "Frozen", category: "Weather", duration: 3.4, pose: { y: 5, scaleY: 0.96, eye: 0.6, brow: 0.5, smile: -0.55, lx: -22, rx: 22, ly: -12, ry: -12 }, motion: { x: 1.5 }, cycles: 5, visual: "frost" },
   { id: "rainy", label: "Caught in rain", category: "Weather", duration: 3.4, pose: { y: 5, rotation: -0.05, eye: 0.7, brow: -0.35, smile: -0.55, ly: 18, ry: 18 }, visual: "rainstorm" },
   { id: "snow", label: "Snowfall", category: "Weather", duration: 3.6, pose: { eye: 0.9, brow: 0.5, smile: 0.8, lx: -12, rx: 12, ly: -22, ry: -22 }, visual: "snow" },
-  { id: "windy", label: "Windy", category: "Weather", duration: 3.2, pose: { x: -7, rotation: -0.12, eye: 0.55, squint: 0.4, mouth: 0.2, lx: -16, rx: 14, ly: -20, ry: 5 }, visual: "wind" },
+  { id: "windy", label: "Windy", category: "Weather", duration: 3.2, pose: { x: -7, eye: 0.55, squint: 0.4, mouth: 0.2, lx: -16, rx: 14, ly: -20, ry: -20 }, visual: "wind" },
   { id: "thunderstorm", label: "Thunderstorm", category: "Weather", duration: 3.4, pose: { y: 6, scaleY: 0.95, eye: 1.15, brow: 0.9, smile: -0.5, mouth: 0.5, lx: -15, rx: 15, ly: -12, ry: -12 }, visual: "thunder" },
   { id: "phone-call", label: "Phone call", category: "Props", duration: 3, pose: { eye: 0.85, brow: 0.4, smile: 0.55, rx: 48, ry: -70, reach: 2 }, motion: { mouth: 0.25, y: 1.5 }, cycles: 4, prop: "phone", propAnchor: "rightHand", visual: "bubble" },
 ];
