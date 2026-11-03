@@ -14,6 +14,18 @@ Use this guide when adding or changing character animations, emotions, rigs, or 
 - Register shared clips with `Character.registerAnimation` or `Character.registerEmotion`; register instance-specific clips on the character. Local IDs override shared IDs, which override built-ins. Duplicate IDs within a catalog throw; after overriding the currently playing ID, select it again.
 - Animations and emotions are independent layers whose deviations from rest are added. Preserve explicit limb targets and poles as higher-priority user controls. Keep the original body attachment points unless the request changes them.
 
+## Face turns and expressions
+
+- Move the whole face for head gestures: `pose.face.set({ x, y, scaleX, scaleY, opacity })` moves eyes, brows, and mouth together. Face x/y are fractions of body width/height; positive x is screen right and positive y is down. For “yes”, key face y up and down; for “no”, key face x left and right. Eye `lookX`/`lookY` alone changes gaze, not head direction. Body `rotation` tilts the entire character; the face has no independent rotation channel.
+- To suggest a turn away, move the face toward the departing side, narrow it horizontally and fade it out; reveal the opposite-side artwork underneath. In `butt-clap`, the face moves screen left and vanishes faster than the butt enters from screen right. Start its return late enough that it reappears near the middle as the butt disappears, and finish both recoveries together. Keep the butt below the arms. Check the keyed timing and SVG layer order in `actions.ts` and `Visuals.tsx` before changing this choreography.
+
+## Arms, elbows, and props
+
+- Keep Rivi’s authored shoulder roots fixed and let relaxed arms hang by the body, with elbows curving outward instead of a permanent T-pose. The left side is the character’s left (screen right). Arm and leg chains should render as smooth curves; position a hand and then choose its elbow bend to support the gesture.
+- For Rivi-specific poses use `pose.control("leftArm").set({ bend: 1 })` or the right equivalent to select the opposite bend; use `straight: 1` for a straight gesture. Blend these values smoothly, and allow an explicit `rig.hand(side).setPole(point)` to take priority. See `armStyles` in `actions.ts` and the state choices in `semantic.ts` for the current per-hand conventions; do not force both arms into the same bend.
+- Preserve straight pointing, both arms straight for love-struck, stretch, and rage, and the authored opposite bends for gestures such as talk, wave, think, listen, cheer, and the weather reactions. Scared brings both hands toward the face with the existing expressive motion. When authoring new poses, check that elbows do not flip, cross awkwardly, or make a relaxed pose look as if Rivi is holding something.
+- Coordinate held props and hands in the same local timeline, drawing the prop beneath the hands. For `reveal-block`, place the block and the smaller censor together at the lower body border (`DEFAULT_CENSOR_ATTACH`), keep the censor underneath the block, and reveal it as the block rises. Preserve the pause, return motion, and interruption cleanup. If faster pickup causes the arm to snap, adjust the arc and grip timing while retaining the requested pace.
+
 ## Program and validate motion
 
 - Sample from elapsed time, not frame count. Use the installed Popmotion interpolation for authored beats and holds; create samplers outside per-frame code. Use a spring only where bounded overshoot serves the action. Do not copy Motion's current option names or time units into Popmotion without checking the installed version.
