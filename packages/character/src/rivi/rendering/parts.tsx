@@ -1,5 +1,5 @@
-import type { CharacterFrame, FaceFrame, LimbFrame } from "../frame.js";
-import { limbPath } from "../limb-curve.js";
+import type { CharacterFrame, FaceFrame, LimbFrame } from "../../rig/frame.js";
+import { limbPath } from "../../geometry/limb-curve.js";
 
 const OUTLINE = "#383053";
 const BODY = "#8574d9";

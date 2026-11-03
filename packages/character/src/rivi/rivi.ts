@@ -1,10 +1,10 @@
 import { clamp, easeInOut, mix } from "popmotion";
 import { Character } from "../character.js";
-import { createRig, type LimbControl } from "../controls.js";
-import { type BodyChannels, type SampleContext, type Side } from "../channels.js";
-import type { CharacterFrame, EyeFrame, LimbFrame } from "../frame.js";
-import type { Vec2 } from "../vec.js";
-import type { ElementPose } from "../semantic.js";
+import { createRig, type LimbControl } from "../rig/controls.js";
+import { type BodyChannels, type SampleContext, type Side } from "../animation/channels.js";
+import type { CharacterFrame, EyeFrame, LimbFrame } from "../rig/frame.js";
+import type { Vec2 } from "../geometry/vec.js";
+import type { ElementPose } from "../animation/semantic.js";
 import {
   ARM_SEGMENT,
   LEG_SEGMENT,
@@ -16,11 +16,11 @@ import {
   legRest,
   segmentLengths,
   transformPoint,
-} from "./rig.js";
-import { RiviAction, type RiviVisual } from "./actions.js";
-import { DEFAULT_CENSOR_ATTACH } from "./table.js";
-import { blinkAmount, layoutSpeech, overlayViseme } from "./speech.js";
-import { animations, emotions, RIVI_REST, bodyChannels, faceChannels } from "./semantic.js";
+} from "./rig/rig.js";
+import { RiviAction, type RiviVisual } from "./animations/actions.js";
+import { DEFAULT_CENSOR_ATTACH } from "./rig/table.js";
+import { blinkAmount, layoutSpeech, overlayViseme } from "./animations/speech.js";
+import { animations, emotions, RIVI_REST, bodyChannels, faceChannels } from "./animations/semantic.js";
 
 interface Ease {
   value: number;

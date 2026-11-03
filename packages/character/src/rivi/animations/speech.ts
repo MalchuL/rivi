@@ -1,5 +1,5 @@
 import { clamp, easeInOut, mix } from "popmotion";
-import type { FaceChannels } from "../channels.js";
+import type { FaceChannels } from "../../animation/channels.js";
 
 const REST_W = 108;
 const REST_H = 100;

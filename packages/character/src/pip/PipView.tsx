@@ -1,4 +1,4 @@
-import { useCharacterFrame } from "../use-character-frame.js";
+import { useCharacterFrame } from "../react/use-character-frame.js";
 import type { Pip } from "./pip.js";
 
 export interface PipViewProps { character: Pip; className?: string }

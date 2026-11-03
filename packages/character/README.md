@@ -2,6 +2,10 @@
 
 A TypeScript library for code-driven SVG characters. `Rivi` and `Pip` have different rigs and React views, but share the same character, animation, and emotion APIs.
 
+## Source layout
+
+Shared modules live in `src/animation/`, `src/rig/`, `src/geometry/`, and `src/react/`. Character implementations live in `src/rivi/` and `src/pip/`; Rivi groups its clips and speech in `animations/`, its geometry and attachments in `rig/`, and its SVG components in `rendering/`. The library's public exports are collected in `src/index.ts`.
+
 ## Use a character
 
 ```tsx

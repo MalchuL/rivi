@@ -1,5 +1,5 @@
-import type { RiviVisual } from "./rivi/actions.js";
-import type { Vec2 } from "./vec.js";
+import type { RiviVisual } from "../rivi/animations/actions.js";
+import type { Vec2 } from "../geometry/vec.js";
 
 /** One limb, drawn as a single curve through `points`. */
 export interface LimbFrame {

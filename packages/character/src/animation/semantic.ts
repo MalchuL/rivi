@@ -1,6 +1,6 @@
 import { easeInOut, interpolate } from "popmotion";
 import type { SampleContext, Side } from "./channels.js";
-import type { Rig } from "./controls.js";
+import type { Rig } from "../rig/controls.js";
 
 /** @internal */
 export type ElementPose = Readonly<Record<string, number>>;

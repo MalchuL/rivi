@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Character } from "./character.js";
+import type { Character } from "../character.js";
 
 interface Clock { users: number; frame: number; last: number }
 const clocks = new WeakMap<Character<unknown>, Clock>();

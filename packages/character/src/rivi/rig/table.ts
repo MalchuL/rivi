@@ -1,5 +1,5 @@
-import type { CharacterFrame } from "../frame.js";
-import type { Vec2 } from "../vec.js";
+import type { CharacterFrame } from "../../rig/frame.js";
+import type { Vec2 } from "../../geometry/vec.js";
 import { BELLY_CENTER, transformPoint } from "./rig.js";
 
 /**

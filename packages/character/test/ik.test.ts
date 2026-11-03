@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { solveChain } from "../src/chain";
+import { solveChain } from "../src/geometry/chain";
 
 const LENGTHS = [24, 24, 24, 24, 24, 24];
 

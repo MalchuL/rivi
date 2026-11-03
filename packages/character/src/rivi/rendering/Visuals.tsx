@@ -1,5 +1,5 @@
-import type { CharacterFrame } from "../frame.js";
-import type { RiviVisualKind } from "./actions.js";
+import type { CharacterFrame } from "../../rig/frame.js";
+import type { RiviVisualKind } from "../animations/actions.js";
 import { bodyTransform } from "./parts.js";
 import { RiviBlock, RiviBook, RiviBulb, RiviCoffee, RiviGift, RiviHeadphones, RiviPencil, RiviPhone, RiviUmbrella, RiviWand, RiviFinger, RiviParcel, RiviMicrophone, RiviViolin, RiviBow, RiviPopcorn } from "./Objects.js";
 import { RiviFrost, RiviHeat, RiviRain, RiviSnow, RiviStorm, RiviWind, RiviFire } from "./Weather.js";

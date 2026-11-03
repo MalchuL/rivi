@@ -1,8 +1,8 @@
 import { clamp, easeInOut, mix } from "popmotion";
-import type { Vec2 } from "./vec.js";
-import type { Side } from "./channels.js";
-import type { ElementPose, SemanticPose } from "./semantic.js";
-import { solveChain } from "./chain.js";
+import type { Vec2 } from "../geometry/vec.js";
+import type { Side } from "../animation/channels.js";
+import type { ElementPose, SemanticPose } from "../animation/semantic.js";
+import { solveChain } from "../geometry/chain.js";
 import type { LimbFrame } from "./frame.js";
 
 /** Describes a named part's neutral values and relative motion units. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARM_REACH, LEG_REACH, transformPoint } from "../src/rivi/rig";
+import { ARM_REACH, LEG_REACH, transformPoint } from "../src/rivi/rig/rig";
 import { Rivi } from "../src/rivi/rivi";
 
 function distance(a: { x: number; y: number }, b: { x: number; y: number }): number {

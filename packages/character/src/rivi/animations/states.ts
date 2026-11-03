@@ -1,13 +1,13 @@
 import { easeInOut, interpolate } from "popmotion";
-import { AnimationState } from "../animation-state.js";
-import type { BodyChannels, SampleContext } from "../channels.js";
+import { AnimationState } from "../../animation/animation-state.js";
+import type { BodyChannels, SampleContext } from "../../animation/channels.js";
 import {
   REST_BODY,
   armRest,
   chainRoot,
   offsetToward,
   withRest,
-} from "./rig.js";
+} from "../rig/rig.js";
 
 const POINT_REACH = 32;
 

@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Rivi, RiviBlock, RiviView } from "../src/index";
-import { transformPoint } from "../src/rivi/rig";
+import { transformPoint } from "../src/rivi/rig/rig";
 
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 

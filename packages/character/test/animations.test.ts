@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { bodyTransform } from "../src/rivi/parts";
+import { bodyTransform } from "../src/rivi/rendering/parts";
 import { Rivi } from "../src/rivi/rivi";
-import { RIVI_STATE_LIST } from "../src/rivi/states";
-import { ARM_REACH, LEG_REACH, armRest, legRest } from "../src/rivi/rig";
+import { RIVI_STATE_LIST } from "../src/rivi/animations/states";
+import { ARM_REACH, LEG_REACH, armRest, legRest } from "../src/rivi/rig/rig";
 
 const context = (time: number) => ({ time, speech: null, handDirection: { left: null, right: null } });
 

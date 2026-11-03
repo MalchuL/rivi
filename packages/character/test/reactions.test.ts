@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { RIVI_ACTIONS, Rivi, RiviView } from "../src/index";
-import { transformPoint } from "../src/rivi/rig";
+import { transformPoint } from "../src/rivi/rig/rig";
 
 const sample = (id: string, progress: number) => {
   const action = RIVI_ACTIONS.find((item) => item.id === id)!;

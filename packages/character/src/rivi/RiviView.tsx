@@ -1,10 +1,10 @@
 import type { Rivi } from "./rivi.js";
-import { useCharacterFrame } from "../use-character-frame.js";
-import { Arm, BodyShape, Face, Leg, SpeechBubble, bodyTransform } from "./parts.js";
-import { CENSOR_GRID, DEFAULT_CENSOR_ATTACH } from "./table.js";
-import { Visuals } from "./Visuals.js";
-import { GROUND_Y } from "./rig.js";
-import { riviViewBoxAttr } from "./view-box.js";
+import { useCharacterFrame } from "../react/use-character-frame.js";
+import { Arm, BodyShape, Face, Leg, SpeechBubble, bodyTransform } from "./rendering/parts.js";
+import { CENSOR_GRID, DEFAULT_CENSOR_ATTACH } from "./rig/table.js";
+import { Visuals } from "./rendering/Visuals.js";
+import { GROUND_Y } from "./rig/rig.js";
+import { riviViewBoxAttr } from "./rendering/view-box.js";
 
 export interface RiviViewProps {
   character: Rivi;

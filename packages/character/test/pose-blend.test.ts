@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { SampleContext } from "../src/channels";
-import { createPoseBlend, type PoseClip } from "../src/pose-blend";
+import type { SampleContext } from "../src/animation/channels";
+import { createPoseBlend, type PoseClip } from "../src/animation/pose-blend";
 import { mix } from "popmotion";
 
 interface Pose {

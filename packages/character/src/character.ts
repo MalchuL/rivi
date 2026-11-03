@@ -1,7 +1,7 @@
-import { createPoseBlend, type PoseClip } from "./pose-blend.js";
-import type { SampleContext } from "./channels.js";
-import { Animation, Emotion, type SemanticPose } from "./semantic.js";
-import type { Rig } from "./controls.js";
+import { createPoseBlend, type PoseClip } from "./animation/pose-blend.js";
+import type { SampleContext } from "./animation/channels.js";
+import { Animation, Emotion, type SemanticPose } from "./animation/semantic.js";
+import type { Rig } from "./rig/controls.js";
 
 export interface ClipInfo { readonly id: string; readonly label: string; readonly category?: string; readonly duration?: number }
 

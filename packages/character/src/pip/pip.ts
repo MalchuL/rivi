@@ -1,7 +1,7 @@
 import { Character } from "../character.js";
-import { createRig } from "../controls.js";
-import { Animation, Emotion, Pose, type SemanticPose } from "../semantic.js";
-import type { Side } from "../channels.js";
+import { createRig } from "../rig/controls.js";
+import { Animation, Emotion, Pose, type SemanticPose } from "../animation/semantic.js";
+import type { Side } from "../animation/channels.js";
 
 const REST: SemanticPose = {
   body: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 },

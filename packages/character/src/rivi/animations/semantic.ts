@@ -1,6 +1,6 @@
-import { Animation, Emotion, localPose, type SemanticPose } from "../semantic.js";
-import type { BodyChannels, FaceChannels, SampleContext } from "../channels.js";
-import { REST_BODY } from "./rig.js";
+import { Animation, Emotion, localPose, type SemanticPose } from "../../animation/semantic.js";
+import type { BodyChannels, FaceChannels, SampleContext } from "../../animation/channels.js";
+import { REST_BODY } from "../rig/rig.js";
 import { RIVI_STATE_LIST } from "./states.js";
 import { RIVI_ACTIONS } from "./actions.js";
 import { RIVI_EMOTION_LIST } from "./emotions.js";

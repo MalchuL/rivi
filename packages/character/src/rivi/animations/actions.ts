@@ -1,8 +1,8 @@
 import { easeInOut, interpolate } from "popmotion";
-import { Animation, Pose } from "../semantic.js";
-import type { SampleContext } from "../channels.js";
-import { REST_BODY, armRest } from "./rig.js";
-import { DEFAULT_CENSOR_ATTACH } from "./table.js";
+import { Animation, Pose } from "../../animation/semantic.js";
+import type { SampleContext } from "../../animation/channels.js";
+import { REST_BODY, armRest } from "../rig/rig.js";
+import { DEFAULT_CENSOR_ATTACH } from "../rig/table.js";
 
 export type RiviVisualKind = "gas" | "angryGas" | "tear" | "anger" | "heart" | "stars" | "sweat" | "spark" | "confetti" | "music" | "coffee" | "book" | "pencil" | "gift" | "wand" | "umbrella" | "rain" | "phone" | "sneeze" | "bubble" | "sleep" | "thumb" | "bulb" | "headphones" | "middleFinger" | "butt" | "block" | "knock" | "tongue" | "heat" | "frost" | "rainstorm" | "snow" | "wind" | "thunder" | "fire" | "spinner" | "finger" | "parcel" | "microphone" | "violin" | "bow" | "popcorn" | "wall" | "check" | "button" | "forecast" | "zap";
 export type RiviVisualAnchor = "body" | "leftHand" | "rightHand" | "world";

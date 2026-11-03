@@ -1,5 +1,5 @@
 import { mix } from "popmotion";
-import type { Vec2 } from "./vec.js";
+import type { Vec2 } from "../geometry/vec.js";
 
 export type Side = "left" | "right";
 
