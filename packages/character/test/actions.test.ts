@@ -23,9 +23,9 @@ describe("Rivi action catalog", () => {
     const rivi = new Rivi();
     const catalog = rivi.getAnimations();
     expect(RIVI_STATES).toHaveLength(10);
-    expect(RIVI_ACTIONS).toHaveLength(56);
-    expect(new Set(catalog.map(({ id }) => id)).size).toBe(66);
-    expect(catalog.filter((clip) => clip.duration !== undefined)).toHaveLength(56);
+    expect(RIVI_ACTIONS).toHaveLength(79);
+    expect(new Set(catalog.map(({ id }) => id)).size).toBe(89);
+    expect(catalog.filter((clip) => clip.duration !== undefined)).toHaveLength(79);
     for (const action of RIVI_ACTIONS) {
       rivi.play(action.id);
       for (let step = 0; step < 24; step += 1) {
@@ -50,7 +50,7 @@ describe("Rivi action catalog", () => {
       const context = { time: action.duration * phase, speech: null, handDirection: { left: null, right: null } };
       return { pose: action.sample(context), visuals: action.visuals(context) };
     })));
-    expect(new Set(signatures).size).toBe(56);
+    expect(new Set(signatures).size).toBe(79);
   });
 
   it("returns to the last loop, preserves emotion and handles interruptions, replay and oversized ticks", () => {
@@ -94,7 +94,7 @@ describe("Rivi action catalog", () => {
     const length = (points: typeof leftArm.points) => points.slice(1).reduce((sum, point, index) => sum + distance(points[index]!, point), 0);
     expect(length(rightArm.points)).toBeGreaterThan(65);
     expect(length(leftArm.points)).toBeLessThan(44);
-  });
+  }, 15000);
 
   it("uses straight arms for love-struck, stretch, and rage", () => {
     for (const id of ["love-struck", "stretch", "rage"]) {

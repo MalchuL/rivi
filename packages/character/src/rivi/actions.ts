@@ -4,7 +4,7 @@ import type { SampleContext } from "../channels.js";
 import { REST_BODY, armRest } from "./rig.js";
 import { DEFAULT_CENSOR_ATTACH } from "./table.js";
 
-export type RiviVisualKind = "gas" | "angryGas" | "tear" | "anger" | "heart" | "stars" | "sweat" | "spark" | "confetti" | "music" | "coffee" | "book" | "pencil" | "gift" | "wand" | "umbrella" | "rain" | "phone" | "sneeze" | "bubble" | "sleep" | "thumb" | "bulb" | "headphones" | "middleFinger" | "butt" | "block" | "knock" | "tongue" | "heat" | "frost" | "rainstorm" | "snow" | "wind" | "thunder";
+export type RiviVisualKind = "gas" | "angryGas" | "tear" | "anger" | "heart" | "stars" | "sweat" | "spark" | "confetti" | "music" | "coffee" | "book" | "pencil" | "gift" | "wand" | "umbrella" | "rain" | "phone" | "sneeze" | "bubble" | "sleep" | "thumb" | "bulb" | "headphones" | "middleFinger" | "butt" | "block" | "knock" | "tongue" | "heat" | "frost" | "rainstorm" | "snow" | "wind" | "thunder" | "fire" | "spinner" | "finger" | "parcel" | "microphone" | "violin" | "bow" | "popcorn" | "wall" | "check" | "button" | "forecast" | "zap";
 export type RiviVisualAnchor = "body" | "leftHand" | "rightHand" | "world";
 export interface RiviVisual {
   readonly kind: RiviVisualKind;
@@ -54,6 +54,14 @@ const beats: Readonly<Record<string, Beats>> = {
   "celebrate-confetti": [0.16, 0.28, 0.82], "open-gift": [0.18, 0.35, 0.82],
   "listen-music": [0.17, 0.36, 0.85], "magic-wand": [0.16, 0.33, 0.79],
   "umbrella-rain": [0.16, 0.36, 0.84], "phone-call": [0.16, 0.34, 0.82],
+  processing: [.12, .32, .82], oops: [.08, .23, .79], "wait-a-second": [.10, .28, .78],
+  "not-sure": [.16, .38, .78], "here-you-go": [.12, .36, .79], "hold-on": [.08, .22, .88],
+  success: [.09, .26, .77], "connection-lost": [.12, .32, .83], "this-is-fine": [.16, .34, .85],
+  "side-eye": [.16, .38, .79], "suspicious-stare": [.13, .34, .78], "mic-drop": [.10, .27, .81],
+  "double-facepalm": [.10, .27, .79], "invisible-wall": [.08, .24, .79], "dramatic-faint": [.10, .25, .84],
+  "tiny-violin": [.11, .28, .82], "popcorn-spectator": [.11, .30, .83], "loading-brain": [.14, .31, .83],
+  "lost-and-found": [.11, .31, .86], "bad-idea": [.11, .29, .84], "coffee-disaster": [.12, .30, .85],
+  "wrong-button": [.10, .28, .84], "weather-forecast": [.12, .31, .86],
 };
 
 interface ArmStyle { readonly left?: "bend" | "straight"; readonly right?: "bend" | "straight" }
@@ -74,6 +82,7 @@ const armStyles: Readonly<Record<string, ArmStyle>> = {
 const gaze: Readonly<Record<string, readonly [number, number]>> = {
   "drink-coffee": [1, 2], "read-book": [0, 3], "write-notes": [-1, 3],
   "open-gift": [0, 3], "phone-call": [-2, 0], "magic-wand": [2, -2],
+  "side-eye": [5, 0], "suspicious-stare": [3, -1], "not-sure": [3, -1], "processing": [-3, -2], "loading-brain": [0, -3],
   idea: [-2, -3], embarrassed: [-2, 2], "love-struck": [-1, -2], sleepy: [0, 2],
 };
 
@@ -123,8 +132,8 @@ class AuthoredAction extends RiviAction {
     const body = timing(0);
     // Arms follow the body, with a small phase difference except for synchronized claps.
     const style = armStyles[this.id];
-    const left = timing(-0.025, (this.definition.pose.lx ?? 0) < -42, (this.definition.pose.ly ?? 0) < -8, style?.left === "bend");
-    const right = timing(this.id === "clap" ? -0.025 : -0.055, (this.definition.pose.rx ?? 0) > 42, (this.definition.pose.ry ?? 0) < -8, style?.right === "bend");
+    const left = timing(this.id === "double-facepalm" ? -0.15 : -0.025, (this.definition.pose.lx ?? 0) < -42, (this.definition.pose.ly ?? 0) < -8, style?.left === "bend");
+    const right = timing(this.id === "clap" || this.id === "double-facepalm" ? -0.025 : -0.055, (this.definition.pose.rx ?? 0) > 42, (this.definition.pose.ry ?? 0) < -8, style?.right === "bend");
     const value = (key: keyof Gesture, fallback = 0): number => {
       const current = key === "lx" || key === "ly" ? left : key === "rx" || key === "ry" ? right
         : key === "eye" || key === "squint" || key === "brow" || key === "smile" || key === "mouth" || key === "blush" ? face : body;
@@ -136,7 +145,7 @@ class AuthoredAction extends RiviAction {
       return fallback + (target - fallback) * current.energy + (prep - fallback) * current.anticipation
         + (this.definition.motion?.[key] ?? 0) * current.rhythm + (this.performance[key]?.(t) ?? 0);
     };
-    const rhythmicStep = this.id === "dance" || this.id === "listen-music";
+    const rhythmicStep = this.id === "dance" || this.id === "listen-music" || this.id === "hold-on";
     const stepCycle = Math.sin(time * (this.id === "dance" ? 6.2 : 5.2));
     const stepStrength = rhythmicStep ? smooth(t / 0.2) * (1 - smooth((t - 0.75) / 0.25)) : 0;
     const leftLift = Math.max(0, stepCycle) ** 2 * stepStrength;
@@ -144,7 +153,9 @@ class AuthoredAction extends RiviAction {
     const jumping = this.id === "cheer" || this.id === "celebrate-confetti";
     const jumpPhase = Math.max(0, Math.min(1, (t - 0.30) / 0.40));
     const jumpLift = jumping ? 24 * Math.sin(Math.PI * jumpPhase) ** 2 : 0;
-    const airborne = jumping ? smooth((t - 0.29) / 0.07) * (1 - smooth((t - 0.63) / 0.07)) : 0;
+    const airborne = jumping ? smooth((t - 0.29) / 0.07) * (1 - smooth((t - 0.63) / 0.07))
+      : this.id === "dramatic-faint" ? smooth((t - 0.05) / 0.1) * (1 - smooth((t - 0.95) / 0.05)) : 0;
+    const offstage = this.id === "hold-on" ? smooth((t - 0.06) / 0.1) * (1 - smooth((t - 0.92) / 0.08)) : 0;
     const scaleY = value("scaleY", 1) * (rhythmicStep ? 1 + 0.018 * stepCycle * stepStrength : 1);
     const lx = value("lx"); const rx = value("rx");
     const arc = (offset: number, destination: number | undefined): number => {
@@ -183,7 +194,7 @@ class AuthoredAction extends RiviAction {
     const stumbleLift = this.id === "stumble" ? smooth(Math.max(0, -leftFootY) / 4) : 0;
     const pose = new Pose();
     pose.control("grounding").set({
-      weight: Math.max(0, Math.min(1, time / 0.2, (this.duration - time) / 0.2)) * (1 - airborne),
+      weight: Math.max(0, Math.min(1, time / 0.2, (this.duration - time) / 0.2)) * (1 - airborne) * (1 - offstage),
       left: 1 - Math.max(smooth(leftLift * 4), stumbleLift), right: 1 - smooth(rightLift * 4),
     });
     pose.body.set({ x: value("x") / 188, y: (value("y") - jumpLift) / 204, rotation: value("rotation"), scaleX: 1 / scaleY, scaleY });
@@ -207,15 +218,17 @@ class AuthoredAction extends RiviAction {
         || this.definition.visual === "sneeze" || this.definition.visual === "confetti" || this.definition.visual === "bulb";
       const start = impact ? arrive : prepare * 0.65;
       const opacity = smooth((t - start) / 0.07) * (1 - smooth((t - recover) / (1 - recover)));
-      const weather = ["rain", "rainstorm", "snow", "wind", "thunder", "heat"].includes(this.definition.visual);
+      const weather = ["rain", "rainstorm", "snow", "wind", "thunder", "heat", "fire", "wall", "forecast"].includes(this.definition.visual);
       if (opacity > 0) visuals.push({ kind: this.definition.visual, anchor: weather ? "world" : "body", x: 0, y: 0, scale: 1, rotation: 0, opacity,
-        progress: this.definition.visual === "butt" ? t : Math.max(0, Math.min(1, (t - start) / (1 - start))) });
+        progress: (this.definition.visual === "butt" || this.definition.visual === "forecast") ? t : Math.max(0, Math.min(1, (t - start) / (1 - start))) });
     }
-    const propOpacity = smooth((t - 0.05) / 0.1) * (1 - smooth((t - recover) / (1 - recover)));
+    let propOpacity = smooth((t - 0.05) / 0.1) * (1 - smooth((t - recover) / (1 - recover)));
+    if (this.id === "weather-forecast") propOpacity *= smooth((t - 0.38) / 0.1) * (1 - smooth((t - 0.78) / 0.1));
+    if (this.id === "lost-and-found") propOpacity *= smooth((t - 0.5) / 0.12);
     if (propOpacity > 0 && this.definition.prop) {
       const sip = smooth((t - 0.45) / 0.09) * (1 - smooth((t - 0.64) / 0.10));
       const flourish = Math.sin(t * Math.PI * 4) * Math.sin(Math.PI * t) ** 2;
-      const rotation = this.id === "drink-coffee" ? -25 * sip : this.id === "magic-wand" ? 15 * flourish : 0;
+      const rotation = (this.id === "drink-coffee" || this.id === "coffee-disaster" || this.id === "this-is-fine") ? -25 * sip : this.id === "magic-wand" ? 15 * flourish : 0;
       visuals.push({ kind: this.definition.prop, anchor: this.definition.propAnchor ?? "leftHand", x: this.definition.propX ?? 0, y: this.definition.propY ?? 0, scale: 1, rotation, opacity: propOpacity, progress: t });
     }
     if (propOpacity > 0 && this.definition.prop2) visuals.push({ kind: this.definition.prop2, anchor: this.definition.prop2Anchor ?? "body", x: this.definition.prop2X ?? 0, y: this.definition.prop2Y ?? 0, scale: 1, rotation: 0, opacity: propOpacity, progress: t });
@@ -228,6 +241,68 @@ class AuthoredAction extends RiviAction {
 type Track = readonly (readonly [time: number, value: number])[];
 type Performance = Partial<Record<keyof Gesture, Track>>;
 const performances: Readonly<Record<string, Performance>> = {
+  "processing": {
+    faceX: [[0,0],[.16,-9],[.28,-9],[.40,9],[.53,9],[.64,-5],[.74,0],[1,0]],
+    faceY: [[0,0],[.15,-5],[.3,-3],[.48,3],[.65,-6],[.8,0],[1,0]],
+    rotation: [[0,0],[.18,-.035],[.40,.035],[.62,-.025],[.8,0],[1,0]],
+    ry: [[0,0],[.25,-5],[.5,3],[.7,-4],[1,0]],
+  },
+  "oops": {
+    y: [[0,0],[.09,3],[.18,-7],[.28,1],[.48,5],[.76,4],[1,0]],
+    faceY: [[0,0],[.15,-5],[.27,0],[.50,8],[.76,7],[1,0]],
+    rotation: [[0,0],[.18,-.04],[.30,.03],[.52,-.045],[.8,0],[1,0]],
+  },
+  "wait-a-second": {
+    faceX: [[0,0],[.23,0],[.36,-9],[.48,-9],[.59,8],[.7,8],[.8,0],[1,0]],
+    ly: [[0,0],[.24,-8],[.34,0],[.48,-3],[.61,2],[.75,-3],[1,0]],
+    y: [[0,0],[.13,3],[.25,-3],[.4,0],[1,0]],
+  },
+  "not-sure": {
+    y: [[0,0],[.2,2],[.38,-4],[.60,-3],[.78,1],[1,0]],
+    rotation: [[0,0],[.25,-.04],[.45,.05],[.65,-.035],[.8,0],[1,0]],
+    faceX: [[0,0],[.3,5],[.48,-5],[.68,4],[1,0]],
+    ly: [[0,0],[.35,-5],[.53,3],[.7,-2],[1,0]], ry: [[0,0],[.4,-3],[.58,3],[1,0]],
+  },
+  "here-you-go": {
+    y: [[0,0],[.16,3],[.30,-3],[.45,0],[.7,1],[1,0]],
+    x: [[0,0],[.18,-3],[.38,5],[.7,5],[1,0]],
+    ly: [[0,0],[.25,5],[.44,-12],[.58,-7],[.72,-9],[1,0]],
+    lx: [[0,0],[.26,-6],[.48,12],[.72,8],[1,0]],
+  },
+  "hold-on": { x: [[0,0],[.2,0],[.4,-350],[.52,-350],[.68,-350],[.88,0],[1,0]], faceX: [[0,0],[.22,0],[.37,-8],[.7,0],[1,0]], ly: [[0,0],[.18,-10],[.3,0],[1,0]] },
+  "success": {
+    y: [[0,0],[.12,4],[.27,-10],[.39,2],[.5,-5],[.62,1],[.78,-2],[1,0]],
+    rotation: [[0,0],[.28,-.06],[.42,.05],[.56,-.04],[.7,.02],[1,0]],
+    ly: [[0,0],[.28,-12],[.42,4],[.56,-6],[.7,2],[1,0]], ry: [[0,0],[.3,-8],[.45,3],[.6,-5],[1,0]],
+  },
+  "connection-lost": {
+    rotation: [[0,0],[.25,.04],[.40,-.04],[.55,.05],[.7,-.03],[1,0]],
+    faceX: [[0,0],[.3,-5],[.45,3],[.62,-4],[.78,0],[1,0]],
+    ry: [[0,0],[.32,-5],[.43,4],[.5,-4],[.57,4],[.67,-3],[1,0]],
+  },
+  "this-is-fine": {
+    y: [[0,0],[.25,4],[.42,3],[.7,3],[.85,2],[1,0]],
+    faceX: [[0,0],[.26,0],[.44,4],[.59,-4],[.72,0],[1,0]],
+    ly: [[0,0],[.35,0],[.49,-10],[.58,-10],[.69,0],[1,0]],
+  },
+  "side-eye": { faceX: [[0,0],[.18,0],[.46,16],[.70,16],[.86,0],[1,0]], faceY: [[0,0],[.44,-3],[.7,-3],[1,0]] },
+  "suspicious-stare": {
+    y: [[0,0],[.2,3],[.38,-5],[.64,-5],[.8,2],[1,0]],
+    faceX: [[0,0],[.30,8],[.44,8],[.58,-8],[.7,-8],[.82,0],[1,0]],
+    faceScaleX: [[0,0],[.38,-.08],[.65,-.08],[1,0]],
+  },
+  "mic-drop": { ry: [[0,0],[.32,-9],[.48,-9],[.62,8],[.74,3],[1,0]], x: [[0,0],[.58,0],[.76,8],[1,0]], rotation: [[0,0],[.35,-.035],[.58,.035],[.76,0],[1,0]] },
+  "double-facepalm": { y: [[0,0],[.2,-3],[.34,2],[.49,5],[.6,3],[.74,6],[1,0]], faceY: [[0,0],[.3,0],[.48,4],[.7,8],[1,0]] },
+  "invisible-wall": { x: [[0,0],[.19,0],[.30,15],[.38,4],[.53,11],[.7,14],[.82,0],[1,0]], rotation: [[0,0],[.28,.08],[.39,-.08],[.58,.04],[.76,0],[1,0]], ly: [[0,0],[.30,-4],[.4,5],[.55,-4],[.7,1],[1,0]] },
+  "dramatic-faint": { rotation: [[0,0],[.18,-.05],[.30,.08],[.45,-.09],[.65,.65],[.78,.65],[1,0]], y: [[0,0],[.6,4],[.7,0],[.8,0],[1,0]] },
+  "tiny-violin": { ly: [[0,0],[.36,-6],[.46,6],[.56,-6],[.66,6],[.76,-4],[1,0]], ry: [[0,0],[.36,5],[.46,-5],[.56,5],[.66,-5],[.76,4],[1,0]], rotation: [[0,0],[.32,-.025],[.5,.025],[.68,-.025],[1,0]] },
+  "popcorn-spectator": { ry: [[0,0],[.32,4],[.43,-9],[.53,5],[.64,-9],[.75,4],[1,0]], mouth: [[0,0],[.42,.15],[.48,-.08],[.64,.15],[.7,-.08],[1,0]] },
+  "loading-brain": { faceX: [[0,0],[.25,-5],[.43,5],[.60,0],[1,0]], faceY: [[0,0],[.42,-6],[.6,-6],[.74,4],[1,0]], rotation: [[0,0],[.32,-.025],[.48,.025],[.64,-.02],[1,0]] },
+  "lost-and-found": { faceX: [[0,0],[.17,-14],[.27,-14],[.38,14],[.48,14],[.58,-8],[.69,0],[1,0]], rotation: [[0,0],[.17,-.06],[.38,.06],[.56,-.04],[.7,0],[1,0]], ly: [[0,0],[.48,5],[.64,-12],[.8,-8],[1,0]] },
+  "bad-idea": { y: [[0,0],[.25,3],[.38,-3],[.52,3],[.60,-7],[.70,3],[.8,0],[1,0]], rotation: [[0,0],[.51,0],[.57,-.08],[.62,.08],[.68,-.03],[.78,0],[1,0]], ry: [[0,0],[.45,-5],[.58,8],[.69,-3],[1,0]] },
+  "coffee-disaster": { ry: [[0,0],[.3,5],[.43,-8],[.52,-8],[.60,10],[.68,-3],[.76,4],[1,0]], y: [[0,0],[.5,0],[.57,-7],[.64,3],[.72,1],[1,0]], rotation: [[0,0],[.52,0],[.60,-.06],[.68,.04],[.8,0],[1,0]] },
+  "wrong-button": { rx: [[0,0],[.28,0],[.40,-12],[.45,0],[.52,10],[.64,-12],[.71,0],[.8,4],[1,0]], y: [[0,0],[.43,0],[.51,-7],[.60,2],[.70,0],[1,0]] },
+  "weather-forecast": { faceX: [[0,0],[.2,-7],[.3,-7],[.42,6],[.55,6],[.7,0],[1,0]], y: [[0,0],[.42,0],[.51,5],[.7,4],[.82,0],[1,0]], ly: [[0,0],[.3,0],[.45,5],[.6,-6],[.75,-4],[1,0]] },
   laugh: {
     y: [[0, 0], [.25, 2], [.34, -4], [.42, 2], [.51, -3], [.60, 1], [.72, -2], [1, 0]],
     mouth: [[0, 0], [.28, 0], [.37, .22], [.44, -.1], [.53, .18], [.62, -.1], [.74, .1], [1, 0]],
@@ -497,6 +572,29 @@ const actions: readonly ActionDefinition[] = [
   { id: "snow", label: "Snowfall", category: "Weather", duration: 3.6, pose: { eye: 0.9, brow: 0.5, smile: 0.8, lx: -12, rx: 12, ly: -22, ry: -22 }, visual: "snow" },
   { id: "windy", label: "Windy", category: "Weather", duration: 3.2, pose: { x: -7, eye: 0.55, squint: 0.4, mouth: 0.2, lx: -16, rx: 14, ly: -20, ry: -20 }, visual: "wind" },
   { id: "thunderstorm", label: "Thunderstorm", category: "Weather", duration: 3.4, pose: { y: 6, scaleY: 0.95, eye: 1.15, brow: 0.9, smile: -0.5, mouth: 0.5, lx: -15, rx: 15, ly: -12, ry: -12 }, visual: "thunder" },
+  { id: "processing", label: "Processing", category: "Conversation", duration: 4, pose: { eye: .85, brow: .5, smile: .1, rx: 58, ry: -44, reach: 1.8 }, visual: "spinner" },
+  { id: "oops", label: "Oops", category: "Expressions", duration: 3.5, pose: { eye: 1.1, brow: .7, mouth: .35, smile: -.35, rx: 75, ry: -65, reach: 2 }, visual: "sweat" },
+  { id: "wait-a-second", label: "Wait a second", category: "Conversation", duration: 4, pose: { eye: 1.05, brow: .5, smile: .2, lx: 10, ly: -46, reach: 1.4 }, prop: "finger" },
+  { id: "not-sure", label: "Not sure", category: "Conversation", duration: 3.4, pose: { eye: .8, squint: .3, brow: .5, smile: -.1, lx: -8, rx: 8, ly: -15, ry: -15 } },
+  { id: "here-you-go", label: "Here you go", category: "Props", duration: 4.5, pose: { eye: .9, smile: .8, lx: 16, ly: -40, reach: 1.5 }, prop: "parcel" },
+  { id: "hold-on", label: "Hold on", category: "Conversation", duration: 6.5, pose: { eye: 1, brow: .5, smile: .15, lx: 10, ly: -44, reach: 1.4 }, prop: "finger" },
+  { id: "success", label: "Success", category: "Conversation", duration: 3.7, pose: { eye: .8, smile: 1, mouth: .35, lx: 12, rx: -12, ly: -42, ry: -42, reach: 1.4 }, visual: "check" },
+  { id: "connection-lost", label: "Connection lost", category: "Props", duration: 4.4, pose: { eye: .85, brow: .4, smile: -.3, rx: 48, ry: -65, reach: 2 }, prop: "phone", propAnchor: "rightHand" },
+  { id: "this-is-fine", label: "This is fine", category: "Comedy", duration: 5.5, pose: { eye: .7, smile: .5, lx: 8, ly: -40, reach: 1.4 }, visual: "fire", prop: "coffee" },
+  { id: "side-eye", label: "Side-eye", category: "Expressions", duration: 3.6, pose: { eye: .7, squint: .3, brow: -.3, smile: -.1 } },
+  { id: "suspicious-stare", label: "Suspicious stare", category: "Expressions", duration: 3.8, pose: { eye: .6, squint: .45, brow: -.5, smile: -.2 } },
+  { id: "mic-drop", label: "Mic drop", category: "Comedy", duration: 4, pose: { eye: .8, brow: -.2, smile: .65, rx: -8, ry: -45, reach: 1.35 }, prop: "microphone", propAnchor: "rightHand" },
+  { id: "double-facepalm", label: "Double facepalm", category: "Comedy", duration: 4.5, pose: { eye: .5, brow: -.6, smile: -.5, lx: -78, rx: 78, ly: -84, ry: -84, reach: 2.3 } },
+  { id: "invisible-wall", label: "Invisible wall", category: "Comedy", duration: 4.5, pose: { eye: 1.05, brow: .6, mouth: .25, lx: 28, ly: -35, rx: -8, ry: -20, reach: 1.5 }, visual: "wall" },
+  { id: "dramatic-faint", label: "Dramatic faint", category: "Comedy", duration: 4.5, pose: { eye: .5, brow: .7, mouth: .4, lx: -12, rx: 12, ly: -20, ry: -20 }, visual: "stars" },
+  { id: "tiny-violin", label: "Tiny violin", category: "Comedy", duration: 4.2, pose: { eye: .65, smile: -.15, lx: -95, ly: -45, rx: 110, ry: -45, reach: 2.5 }, prop: "violin", prop2: "bow", prop2Anchor: "rightHand" },
+  { id: "popcorn-spectator", label: "Popcorn spectator", category: "Comedy", duration: 4.7, pose: { eye: .95, smile: .5, lx: -25, ly: -25, rx: 75, ry: -65, reach: 2 }, prop: "popcorn" },
+  { id: "loading-brain", label: "Loading brain", category: "Comedy", duration: 5, pose: { eye: .8, brow: .5, mouth: .18, smile: 0, rx: 48, ry: -55, reach: 1.8 }, visual: "spinner" },
+  { id: "lost-and-found", label: "Lost and found", category: "Props", duration: 6, pose: { eye: 1, brow: .5, smile: .4, lx: 10, ly: -36, reach: 1.4 }, prop: "parcel" },
+  { id: "bad-idea", label: "Bad idea", category: "Comedy", duration: 5.5, pose: { eye: 1, brow: .6, mouth: .3, rx: -18, ry: -50, reach: 1.4 }, visual: "bulb", prop2: "zap" },
+  { id: "coffee-disaster", label: "Coffee disaster", category: "Comedy", duration: 5.5, pose: { eye: .8, brow: .3, smile: .15, rx: 95, ry: -30, reach: 2 }, prop: "coffee", propAnchor: "rightHand", visual: "sweat" },
+  { id: "wrong-button", label: "The wrong button", category: "Comedy", duration: 5.5, pose: { eye: 1, brow: .5, mouth: .3, rx: -30, ry: -40, reach: 1.5 }, visual: "button", prop2: "zap" },
+  { id: "weather-forecast", label: "Weather forecast", category: "Weather", duration: 6, pose: { eye: .85, smile: .3, lx: 8, ly: -42, reach: 1.4 }, visual: "forecast", prop: "umbrella" },
   { id: "phone-call", label: "Phone call", category: "Props", duration: 3, pose: { eye: 0.85, brow: 0.4, smile: 0.55, rx: 48, ry: -70, reach: 2 }, motion: { mouth: 0.25, y: 1.5 }, cycles: 4, prop: "phone", propAnchor: "rightHand", visual: "bubble" },
 ];
 

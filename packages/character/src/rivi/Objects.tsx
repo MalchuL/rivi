@@ -75,3 +75,30 @@ export function RiviHeadphones({ progress }: RiviObjectProps) {
     <g fill="#f6ce6d" fontSize="31" fontWeight="bold" transform={`translate(0 ${-progress * 20})`}><text x="115" y="-95">♪</text><text x="-135" y="-105">♫</text></g>
   </g>;
 }
+
+/** A small parcel offered from the hand. */
+export function RiviParcel() {
+  return <g data-object="parcel" stroke={INK} strokeWidth="3" strokeLinejoin="round"><path d="M -15 -4 l 16 -8 16 8 v 20 l -16 8 -16 -8Z" fill="#e6b87e" /><path d="M -15 -4 l 16 8 16 -8 M 1 4 v 20 M -7 -8 l 16 8" fill="none" /></g>;
+}
+
+export function RiviMicrophone({ progress }: RiviObjectProps) {
+  const drop = Math.max(0, Math.min(1, (progress - 0.55) / 0.25));
+  return <g data-object="microphone" transform={`translate(0 ${drop * 45}) rotate(${drop * 75})`} stroke={INK} strokeWidth="3"><path d="M -3 0 l -4 -19 h 14 l -4 19Z" fill="#747185" /><rect x="-9" y="-29" width="18" height="14" rx="7" fill="#bfc4cf" /></g>;
+}
+
+export function RiviViolin() {
+  return <g data-object="violin" transform="translate(0 -14) rotate(-35)" stroke={INK} strokeWidth="3" strokeLinecap="round"><path d="M 0 -18 v -14 M -2 -17 C -18 -26 -19 -8 -10 -4 C -20 8 -11 19 0 12 C 11 19 20 8 10 -4 C 19 -8 18 -26 2 -17Z" fill="#c98255" /><path d="M 0 -15 v 27" /></g>;
+}
+
+/** The bow is held independently so it follows the playing hand. */
+export function RiviBow() {
+  return <g data-object="bow" strokeLinecap="round"><path d="M -10 -17 l 27 33" stroke={INK} strokeWidth="5" /><path d="M -7 -19 l 27 33" stroke="#eee4cf" strokeWidth="2" /></g>;
+}
+
+export function RiviPopcorn() {
+  return <g data-object="popcorn" transform="translate(0 -15)" stroke={INK} strokeWidth="3" strokeLinejoin="round"><path d="M -17 -10 h 34 l -4 29 h -26Z" fill="#f5ebe1" /><path d="M -8 -9 l 2 26 M 8 -9 l -2 26" stroke="#eb7180" strokeWidth="5" /><path d="M -16 -10 q -6 -10 4 -11 q 2 -10 11 -4 q 8 -8 12 2 q 10 -2 8 13Z" fill="#ffe8a8" /></g>;
+}
+
+export function RiviFinger() {
+  return <g data-object="finger" transform="translate(0 -9)" stroke={INK} strokeWidth="3" strokeLinejoin="round"><path d="M -10 10 v -13 q 0 -4 4 -4 h 2 v -19 q 0 -4 4 -4 t 4 4 v 19 h 4 q 5 0 5 5 v 12 q -4 5 -12 5 t -11 -5Z" fill="#b5a9ef" /></g>;
+}

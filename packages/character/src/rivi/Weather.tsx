@@ -48,3 +48,11 @@ export function RiviWind({ progress }: RiviObjectProps) {
     <path d="M 120 -80 q 12 -15 24 0 q -12 15 -24 0Z" fill="#c6df89" stroke="#94b77a" strokeWidth="3" />
   </g>;
 }
+
+/** Flames rise around the character while staying fixed to the scene. */
+export function RiviFire({ progress }: RiviObjectProps) {
+  const growth = Math.min(1, Math.max(0, progress * 3));
+  return <g data-object="fire" transform={`translate(0 ${135 * (1 - growth)}) scale(1 ${growth})`}>
+    {[-165, -130, 130, 165].map((x, i) => <g key={x} transform={`translate(${x} 135)`}><path d={`M -23 0 Q -31 -30 -14 -${70 + i * 9} Q -12 -42 0 -${110 - i * 8} Q 30 -48 23 0Z`} fill="#ef754d" /><path d="M -12 0 Q -15 -23 0 -49 Q 17 -24 12 0Z" fill="#ffd477" /></g>)}
+  </g>;
+}

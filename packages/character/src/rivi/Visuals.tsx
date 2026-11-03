@@ -1,15 +1,15 @@
 import type { CharacterFrame } from "../frame.js";
 import type { RiviVisualKind } from "./actions.js";
 import { bodyTransform } from "./parts.js";
-import { RiviBlock, RiviBook, RiviBulb, RiviCoffee, RiviGift, RiviHeadphones, RiviPencil, RiviPhone, RiviUmbrella, RiviWand } from "./Objects.js";
-import { RiviFrost, RiviHeat, RiviRain, RiviSnow, RiviStorm, RiviWind } from "./Weather.js";
+import { RiviBlock, RiviBook, RiviBulb, RiviCoffee, RiviGift, RiviHeadphones, RiviPencil, RiviPhone, RiviUmbrella, RiviWand, RiviFinger, RiviParcel, RiviMicrophone, RiviViolin, RiviBow, RiviPopcorn } from "./Objects.js";
+import { RiviFrost, RiviHeat, RiviRain, RiviSnow, RiviStorm, RiviWind, RiviFire } from "./Weather.js";
 
 interface VisualsProps { frame: CharacterFrame; layer: "behind" | "underArms" | "front" | "top" }
 
 export function Visuals({ frame, layer }: VisualsProps) {
   return <g data-part="visuals" aria-hidden="true" pointerEvents="none">
     {frame.visuals.filter((visual) => {
-      const behind = visual.kind === "gas" || visual.kind === "angryGas" || visual.kind === "confetti" || visual.kind === "rain" || visual.kind === "rainstorm" || visual.kind === "snow" || visual.kind === "wind" || visual.kind === "thunder";
+      const behind = visual.kind === "gas" || visual.kind === "angryGas" || visual.kind === "confetti" || visual.kind === "rain" || visual.kind === "rainstorm" || visual.kind === "snow" || visual.kind === "wind" || visual.kind === "thunder" || visual.kind === "fire" || visual.kind === "wall" || visual.kind === "forecast";
       return layer === "behind" ? behind : layer === "underArms" ? visual.kind === "butt" || visual.kind === "block"
         : layer === "top" ? visual.kind === "umbrella" : !behind && visual.kind !== "butt" && visual.kind !== "block" && visual.kind !== "umbrella";
     }).map((visual, index) => {
@@ -91,6 +91,23 @@ function Art({ kind, progress }: { kind: RiviVisualKind; progress: number }) {
     case "thunder": return <RiviStorm progress={progress} thunder />;
     case "snow": return <RiviSnow progress={progress} />;
     case "wind": return <RiviWind progress={progress} />;
+    case "fire": return <RiviFire progress={progress} />;
+    case "spinner": {
+      const fall = Math.max(0, Math.min(1, (progress - .72) / .2));
+      const angle = 720 * Math.min(progress, .72) + fall * 90;
+      return <g data-object="spinner" transform={`translate(${fall * 75} ${-155 + fall * 85}) rotate(${angle})`} fill="none" stroke="#f9db81" strokeWidth="6" strokeLinecap="round"><circle r="20" opacity=".25" /><path d="M 0 -20 A 20 20 0 0 1 19 -6" /></g>;
+    }
+    case "finger": return <RiviFinger />;
+    case "parcel": return <RiviParcel />;
+    case "microphone": return <RiviMicrophone progress={progress} />;
+    case "violin": return <RiviViolin />;
+    case "bow": return <RiviBow />;
+    case "popcorn": return <RiviPopcorn />;
+    case "wall": return <g data-object="wall" stroke="#b1e8f3" strokeWidth="3" opacity={Math.sin(progress * Math.PI) * .6}><path d="M 130 -135 v 250 M 138 -110 v 200" strokeDasharray="10 9" /></g>;
+    case "check": return <g data-object="check" transform="translate(-125 -125)" stroke="#a1dfab" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none"><circle r="25" /><path d="M -12 0 l 8 9 17 -19" /></g>;
+    case "button": return <g data-object="button" transform="translate(-125 65)" stroke={ink} strokeWidth="4"><path d="M -30 8 h 60 v 15 h -60Z" fill="#b9b2cf" /><path d="M -20 8 q 0 -20 20 -20 t 20 20Z" fill={progress > .42 && progress < .75 ? "#ffd55f" : "#ef7180"} /></g>;
+    case "forecast": return <g data-object="forecast">{progress < .42 || progress > .82 ? <RiviHeat progress={progress} /> : <RiviRain progress={progress} />}</g>;
+    case "zap": return <g data-object="zap" opacity={progress > .42 && progress < .68 ? 1 : 0} stroke="#ffe47c" strokeWidth="5" strokeLinecap="round"><path d="M -125 -100 l -18 -14 10 -9 -15 -15 M 120 -70 l 18 -14 -10 -9 15 -15" /></g>;
     case "coffee": return <RiviCoffee />;
     case "block": return <RiviBlock />;
     case "book": return <RiviBook />;

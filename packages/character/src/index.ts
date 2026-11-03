@@ -30,7 +30,7 @@ export { RIVI_ACTIONS, RiviAction } from "./rivi/actions.js";
 export type { RiviVisual, RiviVisualAnchor, RiviVisualKind } from "./rivi/actions.js";
 
 // Reusable SVG objects; render inside an SVG with an appropriate transform.
-export { RiviBlock, RiviBook, RiviBulb, RiviCoffee, RiviGift, RiviHeadphones, RiviPencil, RiviPhone, RiviUmbrella, RiviWand } from "./rivi/Objects.js";
+export { RiviBlock, RiviBook, RiviBulb, RiviCoffee, RiviGift, RiviHeadphones, RiviPencil, RiviPhone, RiviUmbrella, RiviWand, RiviFinger, RiviParcel, RiviMicrophone, RiviViolin, RiviBow, RiviPopcorn } from "./rivi/Objects.js";
 export type { RiviObjectProps } from "./rivi/Objects.js";
-export { RiviFrost, RiviHeat, RiviRain, RiviSnow, RiviStorm, RiviWind } from "./rivi/Weather.js";
+export { RiviFrost, RiviHeat, RiviRain, RiviSnow, RiviStorm, RiviWind, RiviFire } from "./rivi/Weather.js";
 export type { RiviStormProps } from "./rivi/Weather.js";

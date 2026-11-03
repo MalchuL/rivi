@@ -65,7 +65,7 @@ Both clip kinds define `id`, `label`, and `sample(context)`. Override `blendDura
 
 ## Rivi actions and visual effects
 
-Rivi includes 10 looping states and 56 actions, grouped as Expressions, Conversation, Comedy, Aggressive, Props, and Weather. Use `rivi.getAnimations()` to discover IDs, labels, categories, and durations. For example:
+Rivi includes 10 looping states and 79 actions, grouped as Expressions, Conversation, Comedy, Aggressive, Props, and Weather. Use `rivi.getAnimations()` to discover IDs, labels, categories, and durations. For example:
 
 ```ts
 rivi.play("idle");
@@ -73,6 +73,8 @@ rivi.play("fart");       // Plays once, then returns to idle.
 rivi.play("angry-fart"); // Interrupts the current action and remains visibly distinct.
 rivi.play("snow");       // Plays a weather reaction with falling snow.
 rivi.play("reveal-block"); // Brings in, lifts, and puts away the block over 13 seconds.
+rivi.play("this-is-fine"); // Rivi holds coffee as flames appear.
+rivi.play("side-eye");     // A quiet, sideways reaction.
 ```
 
 Actions restore the last selected loop when complete. Calling `play` on the same action restarts it; selecting another action interrupts it, and selecting a loop replaces the return destination. Large `tick()` calls carry remaining time into the restored loop. The caller-selected emotion remains unchanged: Rivi's actions temporarily override the facial properties they animate, then return to that emotion.
