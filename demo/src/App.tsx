@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
 import {
   Animation,
   Character,
@@ -9,12 +10,12 @@ import {
   RIVI_ACTIONS,
   RIVI_EMOTIONS,
   RIVI_STATES,
-  RIVI_VIEWBOX,
   Rivi,
   RiviView,
   type RiviEmotionId,
   type RiviStateId,
   type SampleContext,
+  type SpeechPlacement,
   type Side,
   type Vec2,
 } from "rivi";
@@ -49,8 +50,6 @@ class Bright extends Emotion {
 }
 if (!new Rivi().getAnimations().some(({ id }) => id === "demo-greeting")) Character.registerAnimation(new Greeting());
 if (!new Rivi().getEmotions().some(({ id }) => id === "demo-bright")) Character.registerEmotion(new Bright());
-
-const VIEW_BOX = `${RIVI_VIEWBOX.minX} ${RIVI_VIEWBOX.minY} ${RIVI_VIEWBOX.width} ${RIVI_VIEWBOX.height}`;
 
 type TargetKey = "leftHand" | "rightHand" | "leftFoot" | "rightFoot";
 type PoleKey = "leftElbow" | "rightElbow" | "leftKnee" | "rightKnee";
@@ -100,6 +99,12 @@ export function App() {
   const [stateId, setStateId] = useState<string>("shy");
   const [emotionId, setEmotionId] = useState<string>("shy");
   const [speech, setSpeech] = useState("");
+  const [speechPlacement, setSpeechPlacement] = useState<SpeechPlacement>("above");
+  const [guide, setGuide] = useState(false);
+  const [characterSvg, setCharacterSvg] = useState<SVGSVGElement | null>(null);
+  const characterHost = useCallback((element: HTMLDivElement | null) => {
+    setCharacterSvg(element?.querySelector<SVGSVGElement>("[data-part=character-svg]") ?? null);
+  }, []);
   const [hand, setHand] = useState<Side>("right");
   const [directions, setDirections] = useState<Record<Side, Vec2 | null>>({ left: null, right: null });
   const [targets, setTargets] = useState<Targets>(EMPTY_TARGETS);
@@ -218,8 +223,10 @@ export function App() {
     <main className="page">
       <section className="stage-wrap" aria-label="Character stage">
         <div className="stage" style={stageStyle}>
-          <RiviView character={rivi} className="character" />
-          <svg className="overlay" viewBox={VIEW_BOX}>
+          <div ref={characterHost} className="character-host">
+            <RiviView character={rivi} className="character" speechBlock={{ placement: speechPlacement, className: "demo-speech", content: guide ? <button type="button" onClick={() => setGuide(false)}>Got it</button> : undefined }} />
+          </div>
+          {characterSvg ? createPortal(<g className="overlay">
             <DirectionArrow root={frame.leftArm.root} direction={directions.left} />
             <DirectionArrow root={frame.rightArm.root} direction={directions.right} />
             {ik ? (
@@ -234,7 +241,7 @@ export function App() {
                 <IkHandle variant="joint" label="Right knee" point={polePoint.rightKnee} onDrag={(point) => placePole("rightKnee", point)} />
               </g>
             ) : null}
-          </svg>
+          </g>, characterSvg) : null}
         </div>
       </section>
       <aside className="panel">
@@ -308,6 +315,11 @@ export function App() {
               Clear
             </button>
           </div>
+          <label htmlFor="speech-placement">Placement</label>
+          <select id="speech-placement" value={speechPlacement} onChange={(event) => setSpeechPlacement(event.target.value as SpeechPlacement)}>
+            <option value="above">Above</option><option value="below">Below</option><option value="left">Left</option><option value="right">Right</option>
+          </select>
+          <button type="button" onClick={() => { updateSpeech("Drag a handle to pose Rivi, or choose an animation to see a different expression."); setGuide(true); }}>Show guide example</button>
         </section>
 
         <section>

@@ -15,6 +15,7 @@ export { AnimationState } from "./animation/animation-state.js";
 export { Rivi } from "./rivi/rivi.js";
 export { RiviView } from "./rivi/RiviView.js";
 export type { RiviViewProps } from "./rivi/RiviView.js";
+export type { SpeechBlockOptions, SpeechPlacement } from "./rivi/rendering/SpeechBlock.js";
 export { TABLE_LOCAL, tableCharacterTransform, tableRestCenter } from "./rivi/rig/table.js";
 export { RIVI_STATES } from "./rivi/animations/states.js";
 export { RIVI_EMOTIONS } from "./rivi/animations/emotions.js";

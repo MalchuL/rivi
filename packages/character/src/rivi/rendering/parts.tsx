@@ -3,7 +3,6 @@ import { limbPath } from "../../geometry/limb-curve.js";
 
 const OUTLINE = "#383053";
 const BODY = "#8574d9";
-const TEAL = "#5cbdb3";
 const INK = "#29243e";
 const BLUSH = "#e4c4ef";
 
@@ -104,49 +103,6 @@ function Mouth({ face }: { face: FaceFrame }) {
           />
         </g>
       )}
-    </g>
-  );
-}
-
-export function SpeechBubble({ bubble }: { bubble: CharacterFrame["bubble"] }) {
-  const deg = (bubble.rotation * 180) / Math.PI;
-  const lineHeight = bubble.fontSize * 1.25;
-  const count = bubble.lines.length;
-  return (
-    <g
-      data-part="speech"
-      transform={`translate(${n(bubble.x)} ${n(bubble.y)}) rotate(${n(deg)})`}
-    >
-      <rect
-        x={n(-bubble.width / 2)}
-        y={n(-bubble.height / 2)}
-        width={n(bubble.width)}
-        height={n(bubble.height)}
-        rx={n(Math.min(bubble.radius, bubble.height / 2, bubble.width / 2))}
-        fill={TEAL}
-        stroke={OUTLINE}
-        strokeWidth={12}
-      />
-      {count > 0 && bubble.textOpacity > 0.01 ? (
-        <text
-          textAnchor="middle"
-          fill={INK}
-          opacity={n(bubble.textOpacity)}
-          fontSize={bubble.fontSize}
-          fontWeight={700}
-          fontFamily="ui-rounded, 'Segoe UI', 'Trebuchet MS', sans-serif"
-        >
-          {bubble.lines.map((line, index) => (
-            <tspan
-              key={`${index}-${line}`}
-              x={0}
-              y={n((index - (count - 1) / 2) * lineHeight + bubble.fontSize * 0.35)}
-            >
-              {line}
-            </tspan>
-          ))}
-        </text>
-      ) : null}
     </g>
   );
 }

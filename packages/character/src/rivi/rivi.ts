@@ -19,7 +19,7 @@ import {
 } from "./rig/rig.js";
 import { RiviAction, type RiviVisual } from "./animations/actions.js";
 import { DEFAULT_CENSOR_ATTACH } from "./rig/table.js";
-import { blinkAmount, layoutSpeech, overlayViseme } from "./animations/speech.js";
+import { blinkAmount, layoutSpeech, overlayViseme, speechDuration } from "./animations/speech.js";
 import { animations, emotions, RIVI_REST, bodyChannels, faceChannels } from "./animations/semantic.js";
 
 interface Ease {
@@ -78,6 +78,16 @@ export class Rivi extends Character<CharacterFrame> {
   private fadingVisuals: readonly RiviVisual[] = [];
   private visualFadeElapsed = 0;
   private readonly speechEase = settledEase(0.32);
+  private speechElapsed = 0;
+
+  override say(text: string | null): void {
+    const next = text?.trim() ? text : null;
+    if (next !== this.speech) this.speechElapsed = 0;
+    super.say(text);
+  }
+
+  getSpeechDuration(): number { return speechDuration(this.speech); }
+  getSpeechElapsed(): number { return this.speechElapsed; }
 
   override play(id: string): void {
     const previous = this.getAction();
@@ -105,13 +115,15 @@ export class Rivi extends Character<CharacterFrame> {
       this.visualFadeElapsed += dt;
       if (this.visualFadeElapsed >= 0.16) this.fadingVisuals = [];
     }
+    this.speechElapsed = Math.min(this.getSpeechDuration(), this.speechElapsed + dt);
     easeToward(this.speechEase, this.speech ? 1 : 0, dt);
   }
 
   getFrame(): CharacterFrame {
     const pose = this.samplePose();
     const body = bodyChannels(pose);
-    const face = overlayViseme(faceChannels(pose), this.time, this.speech);
+    const remainingSpeech = this.getSpeechDuration() - this.speechElapsed;
+    const face = overlayViseme(faceChannels(pose), this.time, this.speech, Math.min(1, remainingSpeech / 0.12));
     const blink = blinkAmount(this.time);
     const bodyTransform = {
       x: body.bodyX, y: body.bodyY, rotation: body.bodyRotation,

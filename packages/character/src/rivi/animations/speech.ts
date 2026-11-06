@@ -1,6 +1,12 @@
 import { clamp, easeInOut, mix } from "popmotion";
 import type { FaceChannels } from "../../animation/channels.js";
 
+export const SPEECH_CHARACTER_SECONDS = 0.035;
+
+export function speechDuration(text: string | null): number {
+  return text ? Array.from(text).length * SPEECH_CHARACTER_SECONDS : 0;
+}
+
 const REST_W = 108;
 const REST_H = 100;
 const REST_RADIUS = 30;
@@ -85,8 +91,8 @@ const SHAPES: readonly Viseme[] = [
   { open: 0.12, width: 1.05, smile: 0.22 },
 ];
 
-export function overlayViseme(face: FaceChannels, time: number, speech: string | null): FaceChannels {
-  if (!speech) return face;
+export function overlayViseme(face: FaceChannels, time: number, speech: string | null, weight = 1): FaceChannels {
+  if (!speech || weight <= 0) return face;
   const speed = 9.5;
   const index = Math.floor(time * speed);
   const blend = easeInOut((time * speed) % 1);
@@ -99,9 +105,9 @@ export function overlayViseme(face: FaceChannels, time: number, speech: string |
   const smile = mix(a.smile, b.smile, blend);
   return {
     ...face,
-    mouthOpen: mix(face.mouthOpen, Math.max(face.mouthOpen, open), 0.88),
-    mouthWidth: mix(face.mouthWidth, width, 0.65),
-    mouthSmile: mix(face.mouthSmile, smile, 0.35),
+    mouthOpen: mix(face.mouthOpen, Math.max(face.mouthOpen, open), 0.88 * weight),
+    mouthWidth: mix(face.mouthWidth, width, 0.65 * weight),
+    mouthSmile: mix(face.mouthSmile, smile, 0.35 * weight),
   };
 }
 

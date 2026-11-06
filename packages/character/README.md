@@ -21,6 +21,25 @@ rivi.say("Hello!");
 
 The view subscribes and drives the character's clock; multiple mounted views of the same character share one clock. Outside React, call `character.tick(seconds)` and render `character.getFrame()` yourself. Do not drive `tick` separately while a view is mounted. `subscribe` returns an unsubscribe function.
 
+## Speech blocks and guides
+
+`RiviView` displays `rivi.say(text)` in an HTML speech block above the character. Text wraps without a line limit and is revealed gradually; `rivi.say(null)` clears it. The block expands into the view's available space, so size the view to leave room for both the character and its content. Long content can scroll. Set `speechBlock.placement` to `"above"`, `"below"`, `"left"`, or `"right"`, and use `className` or `style` to customize its appearance.
+
+```tsx
+rivi.say("Drag a handle to pose me.");
+
+<RiviView
+  character={rivi}
+  speechBlock={{
+    placement: "right",
+    style: { background: "white", color: "#28213d" },
+    content: <button onClick={nextStep}>Next tip</button>,
+  }}
+/>;
+```
+
+The optional React `content` appears after speech finishes typing, or immediately if there is no speech. Applications control guide steps and navigation. Reduced-motion preferences show speech immediately; assistive technology receives the full text rather than individual letters. The reveal and Rivi’s talking mouth share the character clock, so the mouth settles when the text is fully shown and the message remains visible. `rivi.getSpeechDuration()` and `rivi.getSpeechElapsed()` return the estimated duration and elapsed time in seconds. The estimate uses 35 ms per Unicode code point; it is not audio duration. Multiple views stay in sync. With reduced motion the text appears immediately, while the mouth follows the same estimated duration. The existing frame bubble data remains available to non-React renderers.
+
 ## Register animations and emotions
 
 Subclass `Animation` or `Emotion` and return an isolated `Pose`. Controls absent from a character are ignored:
