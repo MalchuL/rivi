@@ -1,6 +1,10 @@
 # rivi
 
-A TypeScript library for code-driven SVG characters. `Rivi` and `Pip` have different rigs and React views, but share the same character, animation, and emotion APIs.
+<p align="center">
+  <img src="../../docs/rivi.png" alt="Rivi, a rounded purple character smiling with both arms slightly out" width="220">
+</p>
+
+A TypeScript library for code-driven SVG characters. Poses blend between states, emotions change facial expressions, speech drives mouth animation, and inverse kinematics positions limbs. `Rivi` and `Pip` have different rigs and React views, but share the same character, animation, and emotion APIs.
 
 ## Source layout
 
